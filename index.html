@@ -68,7 +68,7 @@ pre.log { font-size: 0.75rem; white-space: pre-wrap; color: var(--muted); margin
 <script src="core.js"></script>
 <script>
 'use strict';
-const VERSION = '2026-12-14.1';
+const VERSION = '2026-12-14.2';
 const STORE_KEY = 'ksgear.v1';
 const C = window.KSGearCore;
 const TROOP_ICON = { infantry: '🛡️', cavalry: '🐎', archer: '🏹' };
@@ -152,7 +152,7 @@ function accountCard(p) {
     <label class="f">Kingdom<input type="text" data-k="kingdom" value="${esc(p.kingdom)}" placeholder="2116"></label>
   </div>
   <div class="row">
-    <label class="f">✨ Spare XP<input type="number" inputmode="numeric" min="0" data-k="xp" data-num="int" value="${v(p.xp)}"></label>
+    <label class="f">✨ Spare XP (total points)<input type="number" inputmode="numeric" min="0" data-k="xp" data-num="int" value="${v(p.xp)}"></label>
     <label class="f">🔨 Hammers<input type="number" inputmode="numeric" min="0" data-k="hammers" data-num="int" value="${v(p.hammers)}"></label>
   </div>
   <label class="chk"><input type="checkbox" data-k="leadsRallies"${p.leadsRallies ? ' checked' : ''}> 🐻 This account starts bear rallies (keeps main helm/boots XP, hammers to helm/boots first)</label>
@@ -282,8 +282,9 @@ function resultCard(p) {
   if (p.history.length) asum.push('Hero totals after an Apply are calculated, not read from the game: correct them when other upgrades change your heroes.');
   if (asum.length) h += `<h3>📝 Assumptions</h3><ul>${asum.map(a => `<li>${esc(a)}</li>`).join('')}</ul>`;
   h += `<div class="btns" style="margin-top:.6rem"><button class="primary" data-act="apply">✅ Apply</button>
+    <button data-act="cancel">✖️ Cancel</button>
     <button data-act="undo"${p.history.length ? '' : ' disabled'}>↩️ Undo last apply${p.history.length ? ' (' + p.history.length + ' saved)' : ''}</button></div>
-    <p class="muted">Apply saves the new levels, mastery, leftover XP and hammers, and recalculated hero totals in this profile.</p>
+    <p class="muted">Cancel discards the plan and keeps your data as it was. Apply saves the new levels, mastery, leftover XP and hammers, and recalculated hero totals in this profile.</p>
   <details><summary class="muted">🧾 Run log</summary><pre class="log">${esc(logLines.join('\n'))}</pre></details></section>`;
   return h;
 }
@@ -372,7 +373,8 @@ document.addEventListener('click', e => {
       note(n ? `Hero totals copied for ${n} set(s) from ${src.name} (matched by troop and set type).` : `No matching sets in ${src.name}.`);
       if (n) p.ratesNote = (p.ratesNote ? p.ratesNote + ' ' : '') + `Hero totals for ${n} set(s) copied from ${src.name} on ${today}.`;
     }
-  } else if (act === 'defrates') { setDefaultRates(p); result = null; }
+  } else if (act === 'cancel') { result = null; note('Plan discarded. Nothing was saved.'); }
+  else if (act === 'defrates') { setDefaultRates(p); result = null; }
   else if (act === 'run') { run(); }
   else if (act === 'apply') {
     if (!result || !result.ok) return;

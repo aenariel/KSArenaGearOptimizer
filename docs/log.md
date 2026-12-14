@@ -8,3 +8,8 @@
 - Data: epic pieces = 0.6 × mythic (confirmed only on the epic archer helm); default expedition values from Pingu #2116 reports, cavalry and archer lethality estimated.
 - Checked at 390 px with normal and large text in both themes; 5 Node tests pass.
 - Left for later: rates from battle reports, hero/skill database (Alcar warning).
+
+## 2026-12-14 — v2026-12-14.2
+
+- Cancel button under the plan: discards it without saving anything.
+- Spare XP label says it is total XP points.
