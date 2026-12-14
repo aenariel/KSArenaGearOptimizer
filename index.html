@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KSArenaGearOptimizer</title>
+<meta name="claude:search" content="KSArenaGearOptimizer is a hero gear enhancement optimiser for the game Kingshot. You keep one profile per game account with gear sets, levels, mastery, spare XP and hammers, and it plans reforges, XP levels and hammer order. A phone-sized form with cards and a plan table, like a game calculator.">
+<style>
+:root {
+  --bg: #e4ded2; --card: #efe9de; --ink: #2b2a27; --muted: #6b665c; --line: #c9c0ae;
+  --accent: #8a5a12; --accent-ink: #fff8ea; --input: #f6f1e7; --good: #2f6b3a; --bad: #9a3324; --hl: #e6d6b0;
+}
+[data-theme="dark"] {
+  --bg: #1c1f24; --card: #262a31; --ink: #e6e2d8; --muted: #a09a8e; --line: #3d434d;
+  --accent: #d9a441; --accent-ink: #1c1f24; --input: #1f2329; --good: #7fc28b; --bad: #e58a78; --hl: #3a3424;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.45 system-ui, sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 0.75rem; }
+header { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
+header h1 { font-size: 1.35rem; margin: 0; flex: 1; }
+.ver { color: var(--muted); font-size: 0.8rem; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 0.75rem; margin: 0 0 0.75rem; }
+.card > h2 { font-size: 1.05rem; margin: 0 0 0.6rem; }
+.card h3 { font-size: 0.98rem; margin: 0.2rem 0 0.5rem; }
+.row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-end; margin-bottom: 0.5rem; }
+label.f { display: flex; flex-direction: column; font-size: 0.85rem; color: var(--muted); min-width: 0; flex: 1 1 7rem; }
+label.f input, label.f select { margin-top: 0.15rem; }
+label.chk { display: flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; }
+input, select, button { font: inherit; color: var(--ink); }
+input[type=text], input[type=number], select { background: var(--input); border: 1px solid var(--line); border-radius: 6px; padding: 0.35rem 0.45rem; width: 100%; min-width: 0; }
+button { background: var(--input); border: 1px solid var(--line); border-radius: 6px; padding: 0.4rem 0.7rem; cursor: pointer; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+button.danger { color: var(--bad); }
+button:disabled { opacity: 0.5; cursor: default; }
+.set { border: 1px solid var(--line); border-radius: 8px; padding: 0.6rem; margin-bottom: 0.6rem; }
+.piece { border-top: 1px solid var(--line); padding: 0.45rem 0 0.2rem; }
+.piece .row { margin-bottom: 0.3rem; }
+.piece label.f { flex: 1 1 5.5rem; }
+.slot { font-weight: 600; flex: 1 1 6rem; align-self: center; }
+details.lim { font-size: 0.85rem; color: var(--muted); }
+details.lim .row { margin: 0.35rem 0 0.2rem; }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+th, td { text-align: left; padding: 0.25rem 0.35rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+td.num { white-space: nowrap; }
+tr.chg td { background: var(--hl); }
+.tag { font-size: 0.75rem; border: 1px solid var(--line); border-radius: 4px; padding: 0 0.25rem; white-space: nowrap; }
+.up { color: var(--good); } .down { color: var(--bad); }
+.muted { color: var(--muted); font-size: 0.88rem; }
+.err { color: var(--bad); }
+ol, ul { padding-left: 1.2rem; margin: 0.3rem 0; }
+li { margin: 0.15rem 0; }
+.scroll { overflow-x: auto; }
+pre.log { font-size: 0.75rem; white-space: pre-wrap; color: var(--muted); margin: 0.3rem 0 0; }
+.btns { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>⚙️ KSArenaGearOptimizer</h1>
+    <span class="ver" id="ver"></span>
+    <button id="theme" title="Light / dark">🌓 Theme</button>
+  </header>
+  <div id="app"><p class="muted">Loading…</p></div>
+</main>
+<script src="core.js"></script>
+<script>
+'use strict';
+const VERSION = '2026-12-14.1';
+const STORE_KEY = 'ksgear.v1';
+const C = window.KSGearCore;
+const TROOP_ICON = { infantry: '🛡️', cavalry: '🐎', archer: '🏹' };
+const SLOT_ICON = { helm: '⛑️', gloves: '🧤', chest: '🦺', boots: '🥾' };
+const SLOT_NAME = { helm: 'Helm', gloves: 'Gloves', chest: 'Chest', boots: 'Boots' };
+let DATA = null, store = null, result = null, logLines = [], pending = null;
+
+// ---------- storage ----------
+function safeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function safeSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+function load() {
+  let raw = null;
+  try { raw = JSON.parse(safeGet(STORE_KEY)); } catch (e) { raw = null; }
+  store = C.migrateStore(raw);
+  if (!store.activeId && store.profiles.length) store.activeId = store.profiles[0].id;
+}
+function save() { if (!safeSet(STORE_KEY, JSON.stringify(store))) note('Could not save in this browser (storage blocked). Export to keep your data.'); }
+function active() { return store.profiles.find(p => p.id === store.activeId) || null; }
+let noteMsg = '';
+function note(m) { noteMsg = m; }
+const DEFAULT_NOTE = 'Default values: infantry lethality and all health measured on Pingu #2116 battle reports (Dec 2026); cavalry and archer lethality are estimates.';
+function setDefaultRates(p) {
+  for (const t of C.TROOPS) for (const k of ['leth', 'hp']) p.rates[t][k] = DATA.defaultRates[t][k].value;
+  p.ratesNote = DEFAULT_NOTE;
+}
+
+// ---------- theme ----------
+function applyTheme(t) { document.documentElement.setAttribute('data-theme', t); }
+(function initTheme() {
+  const t = safeGet('ksgear.theme') || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  applyTheme(t);
+  document.getElementById('theme').onclick = () => {
+    const n = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    applyTheme(n); safeSet('ksgear.theme', n);
+  };
+})();
+
+// ---------- helpers ----------
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const v = x => (x == null ? '' : x);
+const fmt = n => Math.round(n).toLocaleString('en-GB');
+const sign = (n, d) => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n).toFixed(d == null ? 1 : d);
+function setName(s, i) { return (s.hero ? esc(s.hero) : 'Set ' + (i + 1)); }
+function sel(name, opts, cur, attrs) {
+  return `<select ${attrs}>${opts.map(([val, lab]) => `<option value="${val}"${val === cur ? ' selected' : ''}>${lab}</option>`).join('')}</select>`;
+}
+
+// ---------- render ----------
+function render() {
+  const app = document.getElementById('app');
+  const p = active();
+  let h = '';
+  if (noteMsg) h += `<div class="card err">⚠️ ${esc(noteMsg)}</div>`;
+  h += profileCard(p);
+  if (p) {
+    h += accountCard(p) + ratesCard(p) + setsCard(p);
+    h += `<div class="card"><div class="btns"><button class="primary" data-act="run">▶️ Optimise</button></div></div>`;
+    if (result) h += resultCard(p);
+  }
+  app.innerHTML = h;
+  document.getElementById('ver').textContent = 'v' + VERSION;
+}
+
+function profileCard(p) {
+  const opts = store.profiles.map(x => [x.id, esc(x.name) + (x.kingdom ? ' · #' + esc(x.kingdom) : '')]);
+  return `<section class="card"><h2>👤 Account profile</h2>
+  ${store.profiles.length ? `<div class="row"><label class="f">Profile ${sel('', opts, store.activeId, 'data-act="pick"')}</label></div>` : '<p class="muted">No profiles yet. Create one per game account.</p>'}
+  <div class="btns">
+    <button data-act="newprof">➕ New</button>
+    ${p ? '<button data-act="dupprof">📄 Duplicate</button><button class="danger" data-act="delprof">🗑️ Delete</button>' : ''}
+    <button data-act="export">💾 Export</button>
+    <button data-act="copyexport">📋 Copy export</button>
+    <label class="chk"><button data-act="importbtn">📂 Import</button><input type="file" id="importfile" accept="application/json" hidden></label>
+  </div></section>`;
+}
+
+function accountCard(p) {
+  return `<section class="card"><h2>🏰 Account</h2>
+  <div class="row">
+    <label class="f">Name<input type="text" data-k="name" value="${esc(p.name)}"></label>
+    <label class="f">Kingdom<input type="text" data-k="kingdom" value="${esc(p.kingdom)}" placeholder="2116"></label>
+  </div>
+  <div class="row">
+    <label class="f">✨ Spare XP<input type="number" inputmode="numeric" min="0" data-k="xp" data-num="int" value="${v(p.xp)}"></label>
+    <label class="f">🔨 Hammers<input type="number" inputmode="numeric" min="0" data-k="hammers" data-num="int" value="${v(p.hammers)}"></label>
+  </div>
+  <label class="chk"><input type="checkbox" data-k="leadsRallies"${p.leadsRallies ? ' checked' : ''}> 🐻 This account starts bear rallies (keeps main helm/boots XP, hammers to helm/boots first)</label>
+  </section>`;
+}
+
+function ratesCard(p) {
+  const others = store.profiles.filter(x => x.id !== p.id);
+  let rows = '';
+  for (const t of C.TROOPS) rows += `<tr><td>${TROOP_ICON[t]} ${t}</td>
+    <td><input type="number" step="0.01" inputmode="decimal" data-rate="${t}" data-stat="leth" value="${v(p.rates[t].leth)}"></td>
+    <td><input type="number" step="0.01" inputmode="decimal" data-rate="${t}" data-stat="hp" value="${v(p.rates[t].hp)}"></td></tr>`;
+  return `<section class="card"><h2>⚔️ Expedition value</h2>
+  <p class="muted">Each piece also gives your troops lethality (helm, boots) or health (gloves, chest) in marches. These values say how much that is worth against arena stats: a value of 0.5 means 1 point of that troop's lethality or health (e.g. 62.6% → 63.6%) is worth the same as +0.5% on one arena hero's stat. 0 = expedition doesn't matter; higher = it matters more. Used only for main sets.</p>
+  <table><tr><th>Troop</th><th>Lethality</th><th>Health</th></tr>${rows}</table>
+  ${p.ratesNote ? `<p class="muted">ℹ️ ${esc(p.ratesNote)}</p>` : ''}
+  <div class="btns" style="margin-top:.5rem"><button data-act="defrates">↺ Use default values</button></div>
+  ${others.length ? `<div class="row" style="margin-top:.5rem"><label class="f">📋 Copy from ${sel('', others.map(x => [x.id, esc(x.name)]), '', 'id="copyfrom"')}</label></div>
+  <div class="btns"><button data-act="copyrates">Copy rates</button><button data-act="copytotals">Copy hero totals</button></div>` : ''}
+  </section>`;
+}
+
+function setsCard(p) {
+  let h = `<section class="card"><h2>🛡️ Gear sets</h2>
+  <p class="muted">One set per troop type and wearer. Main = worn by a march/rally leader (counts for expedition, can take hammers). Secondary = arena-only.</p>`;
+  p.sets.forEach((s, i) => { h += setBlock(s, i); });
+  h += `<div class="btns"><button data-act="addset">➕ Add set</button></div></section>`;
+  return h;
+}
+
+function setBlock(s, i) {
+  const a = `data-set="${i}"`;
+  let rows = '';
+  for (const sl of C.SLOTS) {
+    const pc = s.pieces[sl];
+    const pa = `data-set="${i}" data-slot="${sl}"`;
+    const off = pc.rarity === 'none' ? ' disabled' : '';
+    rows += `<div class="piece"><div class="row">
+        <span class="slot">${SLOT_ICON[sl]} ${SLOT_NAME[sl]}</span>
+        <label class="f">Rarity ${sel('', [['mythic', 'Mythic'], ['epic', 'Epic'], ['none', 'None']], pc.rarity, pa + ' data-pf="rarity"')}</label>
+      </div>${pc.rarity === 'none' ? '' : `<div class="row">
+        <label class="f">Level<input type="number" inputmode="numeric" min="0" max="100" ${pa} data-pf="level" data-num="int" value="${pc.level}"></label>
+        <label class="f">Mastery<input type="number" inputmode="numeric" min="0" max="10" ${pa} data-pf="mastery" data-num="int" value="${pc.mastery}"${pc.rarity === 'epic' ? ' disabled' : ''}></label>
+        <label class="chk" title="Keep this piece as it is"><input type="checkbox" ${pa} data-pf="lock"${pc.lock ? ' checked' : ''}> 🔒 Lock</label>
+      </div>
+      <details class="lim"${pc.min != null || pc.max != null ? ' open' : ''}><summary>↕️ Limits</summary><div class="row">
+        <label class="f">Min level<input type="number" inputmode="numeric" min="0" max="100" ${pa} data-pf="min" data-num="intnull" value="${v(pc.min)}"></label>
+        <label class="f">Max level<input type="number" inputmode="numeric" min="0" max="100" ${pa} data-pf="max" data-num="intnull" value="${v(pc.max)}"></label>
+      </div></details>`}</div>`;
+  }
+  return `<div class="set"><h3>${TROOP_ICON[s.troop]} ${setName(s, i)}</h3>
+  <div class="row">
+    <label class="f">Wearer<input type="text" ${a} data-sf="hero" value="${esc(s.hero)}" placeholder="Hero name"></label>
+    <label class="f">Troop ${sel('', [['infantry', 'Infantry'], ['cavalry', 'Cavalry'], ['archer', 'Archer']], s.troop, a + ' data-sf="troop"')}</label>
+  </div>
+  <div class="row">
+    <label class="f">Set ${sel('', [['main', 'Main'], ['secondary', 'Secondary']], s.kind, a + ' data-sf="kind"')}</label>
+    <label class="f">Role ${sel('', [['tank', 'Tank'], ['damage', 'Damage']], s.role, a + ' data-sf="role"')}</label>
+  </div>
+  <label class="chk"><input type="checkbox" ${a} data-sf="arena"${s.arena ? ' checked' : ''}> 🏟️ Wearer fights in the arena</label>
+  ${s.arena ? `<p class="muted" style="margin:.4rem 0 .2rem">Wearer's conquest stats now (with this gear on):</p>
+  <div class="row">
+    <label class="f">🗡️ Attack<input type="number" inputmode="numeric" ${a} data-tot="atk" value="${v(s.totals.atk)}"></label>
+    <label class="f">🛡️ Defence<input type="number" inputmode="numeric" ${a} data-tot="def" value="${v(s.totals.def)}"></label>
+    <label class="f">❤️ HP<input type="number" inputmode="numeric" ${a} data-tot="hp" value="${v(s.totals.hp)}"></label>
+  </div>` : ''}
+  <div class="pieces">${rows}</div>
+  <div class="btns" style="margin-top:.5rem"><button class="danger" data-act="delset" ${a}>🗑️ Remove set</button></div>
+  </div>`;
+}
+
+function resultCard(p) {
+  const r = result;
+  if (!r.ok) return `<section class="card"><h2>📋 Plan</h2><p class="err">⚠️ Can't optimise yet:</p><ul>${r.errors.map(e => `<li>${esc(e)}</li>`).join('')}</ul></section>`;
+  const sets = p.sets;
+  let h = `<section class="card" id="plan"><h2>📋 Plan</h2>
+  <p>✨ XP pool ${fmt(r.xpPool)} (spare + XP in pieces that can move) · <b>${fmt(r.xpLeft)} left</b> · 🔨 <b>${fmt(r.hammersLeft)} hammers left</b></p>`;
+  // per set table
+  sets.forEach((s, i) => {
+    const rows = r.pieces.filter(x => x.setIndex === i);
+    if (!rows.length) return;
+    h += `<h3>${TROOP_ICON[s.troop]} ${setName(s, i)} <span class="tag">${s.kind}</span></h3><div class="scroll"><table>
+      <tr><th>Piece</th><th>Now</th><th>New</th><th>XP</th></tr>`;
+    for (const x of rows) {
+      const chg = x.to !== x.from || x.mTo !== x.mFrom;
+      const mNow = x.rarity === 'mythic' ? ` M${x.mFrom}` : '';
+      const mNew = x.rarity === 'mythic' ? ` M${x.mTo}` : '';
+      h += `<tr class="${chg ? 'chg' : ''}"><td>${SLOT_ICON[x.slot]} ${SLOT_NAME[x.slot]}${x.rarity === 'epic' ? ' <span class="tag">epic</span>' : ''}</td>
+        <td class="num">+${x.from}${mNow}</td>
+        <td class="num"><b>+${x.to}${mNew}</b>${x.reforge ? ' <span class="tag">↺ reforge</span>' : ''}</td>
+        <td class="num ${x.xpDelta > 0 ? 'down' : x.xpDelta < 0 ? 'up' : ''}">${x.xpDelta ? (x.xpDelta > 0 ? '−' : '+') + fmt(Math.abs(x.xpDelta)) : '—'}</td></tr>`;
+      if (x.why && (x.fixed || x.to === x.from)) h += `<tr><td colspan="4" class="muted">↳ ${esc(x.why)}</td></tr>`;
+    }
+    h += `</table></div>`;
+  });
+  h += `<p class="muted">XP column: − spent on the piece, + freed by reforge.</p>`;
+  // order
+  const ref = r.pieces.filter(x => x.reforge);
+  const lvl = r.pieces.filter(x => x.to > x.from || (x.reforge && x.to > 0));
+  const pn = x => `${setName(sets[x.setIndex], x.setIndex)} ${SLOT_NAME[x.slot].toLowerCase()}`;
+  h += `<h3>🧭 Order</h3><ol>`;
+  if (ref.length) h += `<li>↺ Reforge (free once per piece per day): ${ref.map(x => `${pn(x)} +${x.from} → 0`).join('; ')}.</li>`;
+  if (lvl.length) h += `<li>✨ Level up: ${lvl.map(x => `${pn(x)} → +${x.to}`).join('; ')}.</li>`;
+  if (r.hammerBuys.length) h += `<li>🔨 Hammers, in this order: ${r.hammerBuys.map(b => `${pn(b)} M${b.from}→${b.to} (${b.cost})`).join('; ')}.</li>`;
+  h += `</ol>`;
+  if (!ref.length && !lvl.length && !r.hammerBuys.length) h += `<p class="muted">Nothing to change.</p>`;
+  if (r.hammerNext) h += `<p>🔨 Next hammer step: ${pn(r.hammerNext)} M${r.hammerNext.from}→${r.hammerNext.from + 1}, costs ${r.hammerNext.cost}: <b>${r.hammerNext.missing} missing</b>. Save the rest until then.</p>`;
+  else if (!r.hammerBuys.length) h += `<p class="muted">🔨 No piece can take hammers now (mythic, main set, +20 or more).</p>`;
+  // stat changes
+  h += `<h3>📈 Changes</h3><div class="scroll"><table><tr><th>Arena</th><th>Atk</th><th>Def</th><th>HP</th></tr>`;
+  r.arena.forEach((a, i) => { if (a) h += `<tr><td>${setName(sets[i], i)}</td>${C.STATS.map(k => `<td class="num ${a[k].pct > 0.05 ? 'up' : a[k].pct < -0.05 ? 'down' : ''}">${sign(a[k].pct)}%</td>`).join('')}</tr>`; });
+  h += `</table></div>`;
+  const ex = Object.entries(r.expedition);
+  if (ex.length) {
+    h += `<div class="scroll"><table><tr><th>Expedition</th><th>Lethality</th><th>Health</th></tr>`;
+    for (const [t, e] of ex) h += `<tr><td>${TROOP_ICON[t]} ${t}</td>${['leth', 'hp'].map(k => `<td class="num ${e[k] > 0.05 ? 'up' : e[k] < -0.05 ? 'down' : ''}">${sign(e[k], 2)} pts</td>`).join('')}</tr>`;
+    h += `</table></div>`;
+  }
+  // sensitivity
+  const sens = r.pieces.filter(x => x.range[0] !== x.range[1]);
+  h += `<h3>🎚️ Sensitivity</h3><p class="muted">Targets with every rate at −50% and +50%.</p>`;
+  h += sens.length ? `<ul>${sens.map(x => `<li>${pn(x)}: +${x.range[0]} to +${x.range[1]} (plan +${x.to})</li>`).join('')}</ul>` : `<p class="muted">No piece moves.</p>`;
+  // assumptions
+  const asum = [];
+  if (r.pieces.some(x => x.rarity === 'epic')) asum.push('Epic pieces = 0.6 × mythic. Seen in-game only on the epic archer helm; the other slots and the epic expedition gain per level are derived.');
+  if (p.ratesNote) asum.push(p.ratesNote);
+  if (p.history.length) asum.push('Hero totals after an Apply are calculated, not read from the game: correct them when other upgrades change your heroes.');
+  if (asum.length) h += `<h3>📝 Assumptions</h3><ul>${asum.map(a => `<li>${esc(a)}</li>`).join('')}</ul>`;
+  h += `<div class="btns" style="margin-top:.6rem"><button class="primary" data-act="apply">✅ Apply</button>
+    <button data-act="undo"${p.history.length ? '' : ' disabled'}>↩️ Undo last apply${p.history.length ? ' (' + p.history.length + ' saved)' : ''}</button></div>
+    <p class="muted">Apply saves the new levels, mastery, leftover XP and hammers, and recalculated hero totals in this profile.</p>
+  <details><summary class="muted">🧾 Run log</summary><pre class="log">${esc(logLines.join('\n'))}</pre></details></section>`;
+  return h;
+}
+
+// ---------- events ----------
+function num(el) {
+  const t = el.value.trim();
+  if (t === '') return null;
+  const n = Number(t);
+  return isFinite(n) ? n : null;
+}
+document.addEventListener('input', e => {
+  const el = e.target, p = active();
+  if (!p || el.type === 'file') return;
+  if (el.dataset.k) {
+    if (el.type === 'checkbox') p[el.dataset.k] = el.checked;
+    else if (el.dataset.num) p[el.dataset.k] = num(el) == null ? 0 : Math.max(0, Math.floor(num(el)));
+    else p[el.dataset.k] = el.value;
+  } else if (el.dataset.rate) {
+    p.rates[el.dataset.rate][el.dataset.stat] = num(el);
+    p.ratesNote = '';
+  } else if (el.dataset.tot) {
+    p.sets[+el.dataset.set].totals[el.dataset.tot] = num(el);
+  } else if (el.dataset.sf) {
+    const s = p.sets[+el.dataset.set];
+    s[el.dataset.sf] = el.type === 'checkbox' ? el.checked : el.value;
+    if (el.dataset.sf !== 'hero') { result = null; save(); render(); return; }
+  } else if (el.dataset.pf) {
+    const pc = p.sets[+el.dataset.set].pieces[el.dataset.slot];
+    const f = el.dataset.pf;
+    if (f === 'lock') pc.lock = el.checked;
+    else if (f === 'rarity') { pc.rarity = el.value; if (pc.rarity !== 'mythic') pc.mastery = 0; save(); render(); return; }
+    else if (f === 'min' || f === 'max') pc[f] = num(el) == null ? null : Math.floor(num(el));
+    else pc[f] = num(el) == null ? 0 : Math.floor(num(el));
+  } else return;
+  save();
+});
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.dataset.act === 'pick') { store.activeId = el.value; result = null; save(); render(); }
+  if (el.id === 'importfile' && el.files[0]) importFile(el.files[0]);
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]');
+  if (!b) return;
+  const act = b.dataset.act, p = active();
+  noteMsg = '';
+  const wasPending = pending; pending = null;
+  if (wasPending && (wasPending === act || wasPending === act + b.dataset.set)) pending = wasPending;
+  if (act === 'newprof') {
+    const q = C.newProfile('Account ' + (store.profiles.length + 1));
+    setDefaultRates(q);
+    store.profiles.push(q); store.activeId = q.id; result = null;
+  } else if (act === 'dupprof') {
+    const q = JSON.parse(JSON.stringify(p)); q.id = C.newProfile().id; q.name = p.name + ' (copy)'; q.history = [];
+    store.profiles.push(q); store.activeId = q.id; result = null;
+  } else if (act === 'delprof') {
+    if (pending !== 'delprof') { pending = 'delprof'; note(`Tap Delete again to delete "${p.name}" and all its data. Export first if you may need it.`); render(); return; }
+    store.profiles = store.profiles.filter(x => x.id !== p.id);
+    store.activeId = store.profiles[0] ? store.profiles[0].id : null; result = null; pending = null;
+  } else if (act === 'export') { exportAll(); return; }
+  else if (act === 'copyexport') {
+    navigator.clipboard.writeText(exportText()).then(() => { note('Export copied. Paste it into a .json file to keep it.'); render(); },
+      () => { note('Copy was refused by this browser. Use Export instead.'); render(); });
+    return;
+  }
+  else if (act === 'importbtn') { document.getElementById('importfile').click(); return; }
+  else if (act === 'addset') { p.sets.push(C.newSet('infantry', p.sets.length < 3 ? 'main' : 'secondary')); result = null; }
+  else if (act === 'delset') {
+    const s = p.sets[+b.dataset.set];
+    if (pending !== 'delset' + b.dataset.set) { pending = 'delset' + b.dataset.set; note(`Tap Remove again to remove the set "${s.hero || 'Set ' + (+b.dataset.set + 1)}".`); render(); return; }
+    p.sets.splice(+b.dataset.set, 1); result = null; pending = null;
+  } else if (act === 'copyrates' || act === 'copytotals') {
+    const src = store.profiles.find(x => x.id === document.getElementById('copyfrom').value);
+    if (!src) return;
+    const today = new Date().toISOString().slice(0, 10);
+    if (act === 'copyrates') {
+      p.rates = JSON.parse(JSON.stringify(src.rates));
+      p.ratesNote = `Rates copied from ${src.name} on ${today}.`;
+    } else {
+      let n = 0;
+      for (const s of p.sets) {
+        const m = src.sets.find(x => x.troop === s.troop && x.kind === s.kind && x.arena);
+        if (m && s.arena) { s.totals = { ...m.totals }; s.role = m.role; n++; }
+      }
+      note(n ? `Hero totals copied for ${n} set(s) from ${src.name} (matched by troop and set type).` : `No matching sets in ${src.name}.`);
+      if (n) p.ratesNote = (p.ratesNote ? p.ratesNote + ' ' : '') + `Hero totals for ${n} set(s) copied from ${src.name} on ${today}.`;
+    }
+  } else if (act === 'defrates') { setDefaultRates(p); result = null; }
+  else if (act === 'run') { run(); }
+  else if (act === 'apply') {
+    if (!result || !result.ok) return;
+    const q = C.applyPlan(DATA, p, result, new Date().toISOString());
+    store.profiles[store.profiles.indexOf(p)] = q; result = null;
+    note('Plan applied and saved. Next time, only update what changed in the game.');
+  } else if (act === 'undo') {
+    const q = C.undoApply(p);
+    if (!q) return;
+    store.profiles[store.profiles.indexOf(p)] = q; result = null;
+    note('Last apply undone.');
+  }
+  save(); render();
+  if (act === 'run') { const el = document.getElementById('plan'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }
+});
+
+function run() {
+  logLines = [];
+  const t0 = performance.now();
+  result = C.optimise(DATA, active(), { log: m => logLines.push(m) });
+  logLines.push(`page: total ${Math.round(performance.now() - t0)} ms`);
+}
+
+function exportText() { return JSON.stringify({ app: 'KSArenaGearOptimizer', exported: new Date().toISOString(), ...store }, null, 2); }
+function exportAll() {
+  const blob = new Blob([exportText()], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'ksarenagearoptimizer-profiles-' + new Date().toISOString().slice(0, 10) + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function importFile(f) {
+  f.text().then(t => {
+    let inc;
+    try { inc = C.migrateStore(JSON.parse(t)); } catch (e) { note('That file is not an export from this page.'); render(); return; }
+    let n = 0;
+    for (const q of inc.profiles) {
+      if (store.profiles.some(x => x.id === q.id)) { q.id = C.newProfile().id; q.name += ' (imported)'; }
+      store.profiles.push(q); n++;
+    }
+    if (n && !store.activeId) store.activeId = store.profiles[0].id;
+    note(`Imported ${n} profile(s). Existing profiles were kept.`);
+    save(); render();
+  });
+}
+
+// ---------- start ----------
+async function start() {
+  load();
+  try {
+    DATA = window.KSGEAR_DATA || await (await fetch('data/gear-data.json', { cache: 'no-cache' })).json();
+  } catch (e) {
+    document.getElementById('app').innerHTML = '<div class="card err">⚠️ Could not load data/gear-data.json.</div>';
+    return;
+  }
+  render();
+}
+start();
+</script>
+</body>
+</html>

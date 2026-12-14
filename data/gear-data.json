@@ -1,0 +1,209 @@
+{
+  "dataVersion": 1,
+  "updated": "2026-12-14",
+  "xpTable": {
+    "note": "XP to go from +L to +L+1. Segments: L from..to inclusive, cost = a + b*(L - from).",
+    "segments": [
+      {
+        "from": 0,
+        "to": 28,
+        "a": 10,
+        "b": 5
+      },
+      {
+        "from": 29,
+        "to": 29,
+        "a": 160,
+        "b": 0
+      },
+      {
+        "from": 30,
+        "to": 38,
+        "a": 170,
+        "b": 10
+      },
+      {
+        "from": 39,
+        "to": 58,
+        "a": 270,
+        "b": 20
+      },
+      {
+        "from": 59,
+        "to": 68,
+        "a": 680,
+        "b": 30
+      },
+      {
+        "from": 69,
+        "to": 78,
+        "a": 990,
+        "b": 40
+      },
+      {
+        "from": 79,
+        "to": 99,
+        "a": 1400,
+        "b": 50
+      }
+    ],
+    "checks": {
+      "total0to100": 73320,
+      "total0to85": 42570
+    },
+    "source": "In-game, Pinga #2116 (per-level costs seen up to L93 = 2100); 0->85 matches the 42,570 reforge refund; 0->100 matches the community total",
+    "date": "2026-12"
+  },
+  "maxLevel": {
+    "value": 100,
+    "source": "In-game (ascension needs +100)",
+    "date": "2026-12"
+  },
+  "masteryMinLevel": {
+    "value": 20,
+    "source": "Several guides agree (Kingshot Mastery, GDKP)",
+    "date": "2026-12"
+  },
+  "maxMastery": {
+    "value": 10,
+    "source": "In-game (ascension needs mastery 10)",
+    "date": "2026-12"
+  },
+  "hammerCost": {
+    "note": "Mastery M -> M+1 costs perStep * (M+1) hammers",
+    "perStep": 10,
+    "source": "In-game; 0->10 = 550",
+    "date": "2026-12"
+  },
+  "levelBonus": {
+    "value": 0.02,
+    "source": "In-game formula, verified on Pingu #2116 and Pinga #2116; GDKP +100 = 3x +0",
+    "date": "2026-12"
+  },
+  "masteryBonus": {
+    "value": 0.1,
+    "source": "In-game formula, verified on three pieces (Pingu #2116)",
+    "date": "2026-12"
+  },
+  "expedition": {
+    "note": "Mythic expedition stat (lethality on helm/boots, health on gloves/chest) = (base + perLevel*L) * (1 + masteryBonus*M), in percentage points",
+    "base": 15,
+    "perLevel": 0.35,
+    "source": "In-game, verified on Pingu #2116 (62.65 / 80 / 85%)",
+    "date": "2026-12"
+  },
+  "mythicBases": {
+    "note": "Helm and boots give attack + HP; gloves and chest give defence + HP (conquest stats of the hero).",
+    "infantry": {
+      "atk": {
+        "value": 115,
+        "source": "In-game (Pingu #2116) and GDKP guide",
+        "date": "2026-12"
+      },
+      "def": {
+        "value": 150,
+        "source": "GDKP guide, matches in-game",
+        "date": "2026-12"
+      },
+      "hp": {
+        "value": 1125,
+        "source": "In-game (Pingu #2116) and GDKP guide",
+        "date": "2026-12"
+      }
+    },
+    "cavalry": {
+      "atk": {
+        "value": 150,
+        "source": "GDKP guide, matches in-game",
+        "date": "2026-12"
+      },
+      "def": {
+        "value": 150,
+        "source": "GDKP guide, matches in-game",
+        "date": "2026-12"
+      },
+      "hp": {
+        "value": 750,
+        "source": "GDKP guide, matches in-game",
+        "date": "2026-12"
+      }
+    },
+    "archer": {
+      "atk": {
+        "value": 182,
+        "source": "GDKP guide; epic archer helm 109 = 0.6 x 182 in-game",
+        "date": "2026-12"
+      },
+      "def": {
+        "value": 150,
+        "source": "GDKP guide",
+        "date": "2026-12"
+      },
+      "hp": {
+        "value": 562,
+        "source": "GDKP guide; all-four-pieces HP verified on Pinga #2116",
+        "date": "2026-12"
+      }
+    }
+  },
+  "epicFactor": {
+    "value": 0.6,
+    "note": "Epic (purple) piece = factor x mythic, for conquest bases and for the expedition stat (9% base = 0.6 x 15).",
+    "source": "Confirmed in-game on the epic archer helm (109); the epic ranges 69-90 / 337-675 equal 0.6 x the mythic bases. The other slots and the expedition per-level gain are derived, not seen in-game.",
+    "confidence": "partly derived",
+    "date": "2026-12"
+  },
+  "arenaWeights": {
+    "tank": {
+      "atk": 0.5,
+      "def": 1,
+      "hp": 1
+    },
+    "damage": {
+      "atk": 1,
+      "def": 0.5,
+      "hp": 1
+    },
+    "source": "Pedro's method (kingshot skill, gear-optimization)",
+    "date": "2026-12"
+  },
+  "defaultRates": {
+    "note": "Default expedition values (arena % per expedition point) for new profiles. Measured = from PvP battle reports with r = 5 x s / (1 + B), W = 1.",
+    "infantry": {
+      "leth": {
+        "value": 0.12,
+        "source": "Measured, Pingu #2116 report 4/12 (Pinga gave 0.04-0.2)",
+        "date": "2026-12"
+      },
+      "hp": {
+        "value": 0.6,
+        "source": "Measured, Pingu #2116 (Pinga gave 0.4-1.2)",
+        "date": "2026-12"
+      }
+    },
+    "cavalry": {
+      "leth": {
+        "value": 0.5,
+        "source": "Estimated, not measured",
+        "date": "2026-12"
+      },
+      "hp": {
+        "value": 0.25,
+        "source": "Measured, Pingu #2116 (Pinga gave 0-0.5)",
+        "date": "2026-12"
+      }
+    },
+    "archer": {
+      "leth": {
+        "value": 0.8,
+        "source": "Estimated, not measured",
+        "date": "2026-12"
+      },
+      "hp": {
+        "value": 0.33,
+        "source": "Measured, Pingu #2116 (Pinga gave 0-0.46)",
+        "date": "2026-12"
+      }
+    }
+  }
+}
