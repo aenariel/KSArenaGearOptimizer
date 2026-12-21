@@ -87,7 +87,7 @@ pre.log { font-size: 0.75rem; white-space: pre-wrap; color: var(--muted); margin
 <script src="core.js"></script>
 <script>
 'use strict';
-const VERSION = '2026-12-21.8';
+const VERSION = '2026-12-21.9';
 const STORE_KEY = 'ksgear.v1';
 const C = window.KSGearCore;
 const TROOP_ICON = { infantry: '🛡️', cavalry: '🐎', archer: '🏹' };
@@ -291,7 +291,7 @@ function statsLine(s) {
   const withG = { atk: b.base.atk + gear.atk, def: b.base.def + gear.def, hp: b.base.hp + gear.hp };
   const calc = C.findHero(DATA, s.hero) && s.statsMode === 'calc';
   const hero = C.findHero(DATA, s.hero);
-  const unchecked = hero && !/^In-game/.test(hero.source) && s.statsMode !== 'manual';
+  const unchecked = hero && hero.unverified && s.statsMode !== 'manual';
   return { cls: 'muted', html: `Without gear: ${line(b.base)}<br>With gear: <b>${line(withG)}</b><br>Arena role: ${role} (from the hero's stats)${calc ? '<br>Calculated; not for heroes with a widget.' : ''}${unchecked ? `<br>⚠️ Max stats from a website, not checked in-game (${fmt(hero.max.atk)} / ${fmt(hero.max.def)} / ${fmt(hero.max.hp)}): compare with the hero's "At Max Level &amp; Stars".` : ''}` };
 }
 

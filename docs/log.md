@@ -61,3 +61,8 @@
 
 - Howard's max stats fixed from the game: 1,361 / 2,220 / 26,640 (kingshotguide.com had Fahd's 2,220 / 2,157 / 12,942, which made him a damage hero). His 4★ T0 L66 Hero Stats with gear (1,139 / 1,819 / 22,476) fit the formula plus gear. He is a tank again.
 - Sets whose hero max stats come from a website (not checked in-game) show a warning with the values to compare against the hero's "At Max Level & Stars". Epic entries are flagged as error-prone.
+
+## 2026-12-21 — v2026-12-21.9
+
+- Epic hero max stats taken from kingshotguide.org, which matches every in-game check (Howard, Fahd, Chenko, Yeonwoo); kingshotguide.com's epic values were wrong. Cavalry epics (Chenko, Fahd, Gordon) 1,776 / 2,220 / 17,760; archer epics (Amane, Diana, Quinn, Yeonwoo) 2,157 / 2,220 / 13,320. Legendaries and rares agree between the two sites.
+- Website warning on sets now only for heroes marked `unverified` (none at the moment).

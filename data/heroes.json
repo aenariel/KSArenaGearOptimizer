@@ -1,5 +1,5 @@
 {
- "note": "Max conquest stats (level 80, 5 stars, no gear, no widget). Hero rarity: legendary (SSR), epic (SR), rare (R).",
+ "note": "Max conquest stats (level 80, 5 stars, no gear, no widget). Hero rarity: legendary (SSR), epic (SR), rare (R). Prefer kingshotguide.org: its epic values match the game, kingshotguide.com's do not (Dec 2026).",
  "updated": "2026-12-21",
  "heroes": [
   {
@@ -64,7 +64,7 @@
     "def": 2220,
     "hp": 26640
    },
-   "source": "In-game (Pedro, Dec 2026); kingshotguide.com had 2,220 / 2,157 / 12,942 (Fahd's numbers)",
+   "source": "In-game (Pedro, Dec 2026); kingshotguide.org agrees",
    "date": "2026-12"
   },
   {
@@ -73,11 +73,11 @@
    "gen": 1,
    "rarity": "epic",
    "max": {
-    "atk": 2073,
-    "def": 2304,
-    "hp": 13824
+    "atk": 1776,
+    "def": 2220,
+    "hp": 17760
    },
-   "source": "kingshotguide.com hero page — epic entries on kingshotguide.com have errors (Howard, Yeonwoo/Amane); check in-game",
+   "source": "In-game (Pedro, Dec 2026); kingshotguide.org agrees",
    "date": "2026-12"
   },
   {
@@ -86,11 +86,11 @@
    "gen": 1,
    "rarity": "epic",
    "max": {
-    "atk": 2220,
-    "def": 2157,
-    "hp": 12942
+    "atk": 1776,
+    "def": 2220,
+    "hp": 17760
    },
-   "source": "kingshotguide.com hero page — epic entries on kingshotguide.com have errors (Howard, Yeonwoo/Amane); check in-game",
+   "source": "In-game (Pedro, Dec 2026); kingshotguide.org agrees",
    "date": "2026-12"
   },
   {
@@ -99,11 +99,11 @@
    "gen": 1,
    "rarity": "epic",
    "max": {
-    "atk": 2157,
+    "atk": 1776,
     "def": 2220,
-    "hp": 13320
+    "hp": 17760
    },
-   "source": "kingshotguide.com hero page — epic entries on kingshotguide.com have errors (Howard, Yeonwoo/Amane); check in-game",
+   "source": "kingshotguide.org hero page (matches in-game for Howard, Fahd, Chenko and Yeonwoo; kingshotguide.com has wrong epic stats)",
    "date": "2026-12"
   },
   {
@@ -112,11 +112,11 @@
    "gen": 1,
    "rarity": "epic",
    "max": {
-    "atk": 2304,
-    "def": 2073,
-    "hp": 12438
+    "atk": 2157,
+    "def": 2220,
+    "hp": 13320
    },
-   "source": "kingshotguide.com lists these under Yeonwoo (names swapped there); not checked in-game — epic entries on kingshotguide.com have errors (Howard, Yeonwoo/Amane); check in-game",
+   "source": "kingshotguide.org hero page (matches in-game for Howard, Fahd, Chenko and Yeonwoo; kingshotguide.com has wrong epic stats)",
    "date": "2026-12"
   },
   {
@@ -125,11 +125,11 @@
    "gen": 1,
    "rarity": "epic",
    "max": {
-    "atk": 2304,
-    "def": 2073,
-    "hp": 12438
+    "atk": 2157,
+    "def": 2220,
+    "hp": 13320
    },
-   "source": "kingshotguide.com hero page — epic entries on kingshotguide.com have errors (Howard, Yeonwoo/Amane); check in-game",
+   "source": "kingshotguide.org hero page (matches in-game for Howard, Fahd, Chenko and Yeonwoo; kingshotguide.com has wrong epic stats)",
    "date": "2026-12"
   },
   {
@@ -138,11 +138,11 @@
    "gen": 1,
    "rarity": "epic",
    "max": {
-    "atk": 2304,
-    "def": 2073,
-    "hp": 12438
+    "atk": 2157,
+    "def": 2220,
+    "hp": 13320
    },
-   "source": "kingshotguide.com hero page — epic entries on kingshotguide.com have errors (Howard, Yeonwoo/Amane); check in-game",
+   "source": "kingshotguide.org hero page (matches in-game for Howard, Fahd, Chenko and Yeonwoo; kingshotguide.com has wrong epic stats)",
    "date": "2026-12"
   },
   {
@@ -155,7 +155,7 @@
     "def": 2220,
     "hp": 13320
    },
-   "source": "In-game (Pedro's 4* T3 preview, Dec 2026); kingshotguide.com lists these under Amane",
+   "source": "In-game (Pedro's 4* T3 preview, Dec 2026); kingshotguide.org agrees",
    "date": "2026-12"
   },
   {
@@ -181,7 +181,7 @@
     "def": 2220,
     "hp": 21644
    },
-   "source": "kingshotguide.com hero page",
+   "source": "kingshotguide.com and kingshotguide.org agree",
    "date": "2026-12"
   },
   {
@@ -194,7 +194,7 @@
     "def": 2220,
     "hp": 14430
    },
-   "source": "kingshotguide.com hero page",
+   "source": "kingshotguide.com and kingshotguide.org agree",
    "date": "2026-12"
   },
   {
@@ -207,7 +207,7 @@
     "def": 2220,
     "hp": 10822
    },
-   "source": "kingshotguide.com hero page",
+   "source": "kingshotguide.com and kingshotguide.org agree",
    "date": "2026-12"
   },
   {
@@ -363,7 +363,7 @@
     "def": 4928,
     "hp": 36962
    },
-   "source": "kingshotguide.com hero page",
+   "source": "kingshotguide.com hero page; kingshotguide.org agrees",
    "date": "2026-12"
   },
   {
@@ -376,7 +376,7 @@
     "def": 5926,
     "hp": 99910
    },
-   "source": "kingshotguide.com hero page",
+   "source": "kingshotguide.com hero page; kingshotguide.org agrees",
    "date": "2026-12"
   },
   {
