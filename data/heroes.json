@@ -1,0 +1,487 @@
+{
+ "note": "Max conquest stats (level 80, 5 stars, no gear, no widget). Hero rarity: legendary (SSR), epic (SR), rare (R).",
+ "updated": "2026-12-21",
+ "heroes": [
+  {
+   "name": "Amadeus",
+   "troop": "infantry",
+   "gen": 1,
+   "rarity": "legendary",
+   "max": {
+    "atk": 2128,
+    "def": 2220,
+    "hp": 41624
+   },
+   "source": "kingshotguide.com hero page",
+   "date": "2026-12"
+  },
+  {
+   "name": "Helga",
+   "troop": "infantry",
+   "gen": 1,
+   "rarity": "legendary",
+   "max": {
+    "atk": 1873,
+    "def": 2220,
+    "hp": 36630
+   },
+   "source": "kingshotguide.com hero page",
+   "date": "2026-12"
+  },
+  {
+   "name": "Jabel",
+   "troop": "cavalry",
+   "gen": 1,
+   "rarity": "legendary",
+   "max": {
+    "atk": 2220,
+    "def": 2220,
+    "hp": 22200
+   },
+   "source": "kingshotguide.com hero page",
+   "date": "2026-12"
+  },
+  {
+   "name": "Saul",
+   "troop": "archer",
+   "gen": 1,
+   "rarity": "legendary",
+   "max": {
+    "atk": 2697,
+    "def": 2220,
+    "hp": 16650
+   },
+   "source": "kingshotguide.com hero page",
+   "date": "2026-12"
+  },
+  {
+   "name": "Howard",
+   "troop": "infantry",
+   "gen": 1,
+   "rarity": "epic",
+   "max": {
+    "atk": 2220,
+    "def": 2157,
+    "hp": 12942
+   },
+   "source": "kingshotguide.com hero page",
+   "date": "2026-12"
+  },
+  {
+   "name": "Chenko",
+   "troop": "cavalry",
+   "gen": 1,
+   "rarity": "epic",
+   "max": {
+    "atk": 2073,
+    "def": 2304,
+    "hp": 13824
+   },
+   "source": "kingshotguide.com hero page",
+   "date": "2026-12"
+  },
+  {
+   "name": "Fahd",
+   "troop": "cavalry",
+   "gen": 1,
+   "rarity": "epic",
+   "max": {
+    "atk": 2220,
+    "def": 2157,
+    "hp": 12942
+   },
+   "source": "kingshotguide.com hero page",
+   "date": "2026-12"
+  },
+  {
+   "name": "Gordon",
+   "troop": "cavalry",
+   "gen": 1,
+   "rarity": "epic",
+   "max": {
+    "atk": 2157,
+    "def": 2220,
+    "hp": 13320
+   },
+   "source": "kingshotguide.com hero page",
+   "date": "2026-12"
+  },
+  {
+   "name": "Amane",
+   "troop": "archer",
+   "gen": 1,
+   "rarity": "epic",
+   "max": {
+    "atk": 2157,
+    "def": 2220,
+    "hp": 13320
+   },
+   "source": "kingshotguide.com hero page",
+   "date": "2026-12"
+  },
+  {
+   "name": "Diana",
+   "troop": "archer",
+   "gen": 1,
+   "rarity": "epic",
+   "max": {
+    "atk": 2304,
+    "def": 2073,
+    "hp": 12438
+   },
+   "source": "kingshotguide.com hero page",
+   "date": "2026-12"
+  },
+  {
+   "name": "Quinn",
+   "troop": "archer",
+   "gen": 1,
+   "rarity": "epic",
+   "max": {
+    "atk": 2304,
+    "def": 2073,
+    "hp": 12438
+   },
+   "source": "kingshotguide.com hero page",
+   "date": "2026-12"
+  },
+  {
+   "name": "Yeonwoo",
+   "troop": "archer",
+   "gen": 1,
+   "rarity": "epic",
+   "max": {
+    "atk": 2304,
+    "def": 2073,
+    "hp": 12438
+   },
+   "source": "kingshotguide.com hero page",
+   "date": "2026-12"
+  },
+  {
+   "name": "Forrest",
+   "troop": "infantry",
+   "gen": 1,
+   "rarity": "rare",
+   "max": {
+    "atk": 1106,
+    "def": 2220,
+    "hp": 21644
+   },
+   "source": "In-game (Pedro, Dec 2026); matches kingshotguide.com",
+   "date": "2026-12"
+  },
+  {
+   "name": "Seth",
+   "troop": "infantry",
+   "gen": 1,
+   "rarity": "rare",
+   "max": {
+    "atk": 1106,
+    "def": 2220,
+    "hp": 21644
+   },
+   "source": "kingshotguide.com hero page",
+   "date": "2026-12"
+  },
+  {
+   "name": "Edwin",
+   "troop": "cavalry",
+   "gen": 1,
+   "rarity": "rare",
+   "max": {
+    "atk": 1442,
+    "def": 2220,
+    "hp": 14430
+   },
+   "source": "kingshotguide.com hero page",
+   "date": "2026-12"
+  },
+  {
+   "name": "Olive",
+   "troop": "archer",
+   "gen": 1,
+   "rarity": "rare",
+   "max": {
+    "atk": 1752,
+    "def": 2220,
+    "hp": 10822
+   },
+   "source": "kingshotguide.com hero page",
+   "date": "2026-12"
+  },
+  {
+   "name": "Zoe",
+   "troop": "infantry",
+   "gen": 2,
+   "rarity": "legendary",
+   "max": {
+    "atk": 2043,
+    "def": 2664,
+    "hp": 39960
+   },
+   "source": "In-game (Pedro, Dec 2026); matches kingshotguide.com",
+   "date": "2026-12"
+  },
+  {
+   "name": "Hilde",
+   "troop": "cavalry",
+   "gen": 2,
+   "rarity": "legendary",
+   "max": {
+    "atk": 2664,
+    "def": 2220,
+    "hp": 26640
+   },
+   "source": "kingshotguide.com hero page",
+   "date": "2026-12"
+  },
+  {
+   "name": "Marlin",
+   "troop": "archer",
+   "gen": 2,
+   "rarity": "legendary",
+   "max": {
+    "atk": 3235,
+    "def": 2220,
+    "hp": 19980
+   },
+   "source": "In-game (Pedro, Dec 2026)",
+   "date": "2026-12"
+  },
+  {
+   "name": "Eric",
+   "troop": "infantry",
+   "gen": 3,
+   "rarity": "legendary",
+   "max": {
+    "atk": 2554,
+    "def": 3330,
+    "hp": 49950
+   },
+   "source": "In-game (Pedro, Dec 2026); matches kingshotguide.com",
+   "date": "2026-12"
+  },
+  {
+   "name": "Petra",
+   "troop": "cavalry",
+   "gen": 3,
+   "rarity": "legendary",
+   "max": {
+    "atk": 3330,
+    "def": 3330,
+    "hp": 33300
+   },
+   "source": "kingshotguide.com hero page",
+   "date": "2026-12"
+  },
+  {
+   "name": "Jaeger",
+   "troop": "archer",
+   "gen": 3,
+   "rarity": "legendary",
+   "max": {
+    "atk": 4045,
+    "def": 3330,
+    "hp": 24974
+   },
+   "source": "kingshotguide.com hero page",
+   "date": "2026-12"
+  },
+  {
+   "name": "Alcar",
+   "troop": "infantry",
+   "gen": 4,
+   "rarity": "legendary",
+   "max": {
+    "atk": 3150,
+    "def": 4106,
+    "hp": 61604
+   },
+   "source": "kingshotguide.com hero page",
+   "date": "2026-12"
+  },
+  {
+   "name": "Margot",
+   "troop": "cavalry",
+   "gen": 4,
+   "rarity": "legendary",
+   "max": {
+    "atk": 4106,
+    "def": 4106,
+    "hp": 41070
+   },
+   "source": "kingshotguide.com hero page",
+   "date": "2026-12"
+  },
+  {
+   "name": "Rosa",
+   "troop": "archer",
+   "gen": 4,
+   "rarity": "legendary",
+   "max": {
+    "atk": 4989,
+    "def": 4106,
+    "hp": 30802
+   },
+   "source": "In-game (Pedro, Dec 2026); matches kingshotguide.com",
+   "date": "2026-12"
+  },
+  {
+   "name": "Long Fei",
+   "troop": "infantry",
+   "gen": 5,
+   "rarity": "legendary",
+   "max": {
+    "atk": 3780,
+    "def": 4928,
+    "hp": 73926
+   },
+   "source": "kingshotguide.com hero page",
+   "date": "2026-12"
+  },
+  {
+   "name": "Thrud",
+   "troop": "cavalry",
+   "gen": 5,
+   "rarity": "legendary",
+   "max": {
+    "atk": 4928,
+    "def": 4928,
+    "hp": 49284
+   },
+   "source": "kingshotguide.com hero page",
+   "date": "2026-12"
+  },
+  {
+   "name": "Vivian",
+   "troop": "archer",
+   "gen": 5,
+   "rarity": "legendary",
+   "max": {
+    "atk": 5987,
+    "def": 4928,
+    "hp": 36962
+   },
+   "source": "kingshotguide.com hero page",
+   "date": "2026-12"
+  },
+  {
+   "name": "Triton",
+   "troop": "infantry",
+   "gen": 6,
+   "rarity": "legendary",
+   "max": {
+    "atk": 4546,
+    "def": 5926,
+    "hp": 99910
+   },
+   "source": "kingshotguide.com hero page",
+   "date": "2026-12"
+  },
+  {
+   "name": "Sophia",
+   "troop": "cavalry",
+   "gen": 6,
+   "rarity": "legendary",
+   "max": {
+    "atk": 5926,
+    "def": 5926,
+    "hp": 59274
+   },
+   "source": "kingshotguide.com hero page",
+   "date": "2026-12"
+  },
+  {
+   "name": "Yang",
+   "troop": "archer",
+   "gen": 6,
+   "rarity": "legendary",
+   "max": {
+    "atk": 7200,
+    "def": 5926,
+    "hp": 44454
+   },
+   "source": "kingshotguide.com hero page",
+   "date": "2026-12"
+  },
+  {
+   "name": "Charles",
+   "troop": "infantry",
+   "gen": 7,
+   "rarity": "legendary",
+   "max": {
+    "atk": 5466,
+    "def": 7126,
+    "hp": 106892
+   },
+   "source": "kingshotguide.com hero page",
+   "date": "2026-12"
+  },
+  {
+   "name": "Ava",
+   "troop": "cavalry",
+   "gen": 7,
+   "rarity": "legendary",
+   "max": {
+    "atk": 7126,
+    "def": 7126,
+    "hp": 71262
+   },
+   "source": "kingshotguide.com hero page",
+   "date": "2026-12"
+  },
+  {
+   "name": "Wee & Woo",
+   "troop": "archer",
+   "gen": 7,
+   "rarity": "legendary",
+   "max": {
+    "atk": 8656,
+    "def": 7126,
+    "hp": 53446
+   },
+   "source": "kingshotguide.com hero page",
+   "date": "2026-12"
+  },
+  {
+   "name": "Diego",
+   "troop": "infantry",
+   "gen": 8,
+   "rarity": "legendary",
+   "max": {
+    "atk": 6573,
+    "def": 8568,
+    "hp": 128538
+   },
+   "source": "kingshotguide.com hero page",
+   "date": "2026-12"
+  },
+  {
+   "name": "Liz",
+   "troop": "cavalry",
+   "gen": 8,
+   "rarity": "legendary",
+   "max": {
+    "atk": 8568,
+    "def": 8568,
+    "hp": 85692
+   },
+   "source": "kingshotguide.com hero page",
+   "date": "2026-12"
+  },
+  {
+   "name": "Luna",
+   "troop": "archer",
+   "gen": 8,
+   "rarity": "legendary",
+   "max": {
+    "atk": 10410,
+    "def": 8568,
+    "hp": 64268
+   },
+   "source": "kingshotguide.com hero page",
+   "date": "2026-12"
+  }
+ ]
+}

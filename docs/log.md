@@ -19,3 +19,12 @@
 - Rarity colour: coloured bar on each piece and a dot by the rarity selector (gold mythic, purple epic, grey none).
 - Mastery field shown only on mythic pieces.
 - Hint on hero totals: rough values are enough. Test (5 sets, 30k XP): totals all ×0.8 or ×1.25 move targets by at most 2–4 levels, one hero ×0.8/×1.25 by at most 5, all ×2 by up to 10.
+
+## 2026-12-21 — v2026-12-21.2
+
+- `data/heroes.json`: 37 heroes (Gen 1–8) with max conquest stats, troop, generation and rarity. Source kingshotguide.com hero pages; Zoe, Rosa, Forrest match in-game; Marlin and Eric from Pedro's screens.
+- Hero stats model from Pedro's screens: stats = max × (P[stars-tier] + 0.00274 × (level + 4)), same factor for attack, defence and HP. P table in `gear-data.json` (3★ T0–T3, 4★ T0–T1, 5★ from Forrest). No star/tier table is published on the web.
+- Per set: hero picked from the list (fills troop and default role) and stats mode: Calculate (stars, tier, level), Current attack (one number, defence and HP follow), Manual (old totals; existing sets migrate to Manual). Unlisted heroes use Manual.
+- Apply updates the current attack (Current attack mode) or the totals (Manual); Calculate needs nothing.
+- Tests: Eric 3★ T0 at levels 1 and 80, Marlin 3★ T2, Forrest 5★ at levels 1 and 65 all within 0.5%. 7 tests pass.
+- Not found on the web: gear stats below epic, widget stats per level, star/tier multipliers.

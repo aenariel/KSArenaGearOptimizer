@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const C = require('../core.js');
-const data = require('../data/gear-data.json');
+const data = { ...require('../data/gear-data.json'), heroes: require('../data/heroes.json') };
 
 test('XP table matches the in-game checks', () => {
   assert.strictEqual(C.xpCum(data, 100), data.xpTable.checks.total0to100);
@@ -22,13 +22,13 @@ function sample() {
   const p = C.newProfile('test');
   p.xp = 20000; p.hammers = 45; p.leadsRallies = true;
   for (const t of C.TROOPS) p.rates[t] = { leth: 0.5, hp: 0.5 };
-  const main = C.newSet('archer', 'main'); main.hero = 'Marlin'; main.role = 'damage';
+  const main = C.newSet('archer', 'main'); main.hero = 'Marlin'; main.role = 'damage'; main.statsMode = 'manual';
   main.totals = { atk: 6000, def: 4500, hp: 40000 };
   main.pieces.helm = { rarity: 'mythic', level: 60, mastery: 2, lock: false, min: null, max: null };
   main.pieces.boots = { rarity: 'mythic', level: 60, mastery: 2, lock: false, min: null, max: null };
   main.pieces.gloves = { rarity: 'mythic', level: 100, mastery: 3, lock: false, min: null, max: null };
   main.pieces.chest = { rarity: 'epic', level: 30, mastery: 0, lock: false, min: null, max: null };
-  const sec = C.newSet('infantry', 'secondary'); sec.hero = 'Howard';
+  const sec = C.newSet('infantry', 'secondary'); sec.hero = 'Howard'; sec.statsMode = 'manual';
   sec.totals = { atk: 3000, def: 4000, hp: 30000 };
   for (const s of C.SLOTS) sec.pieces[s] = { rarity: 'mythic', level: 0, mastery: 0, lock: false, min: null, max: null };
   p.sets = [main, sec];
@@ -71,4 +71,33 @@ test('apply then undo restores the profile', () => {
   assert.ok(r2.pieces.every(x => x.to === x.from || Math.abs(x.to - x.from) <= 1), 'second run is stable');
   const u = C.undoApply(q);
   assert.deepStrictEqual({ ...u, history: undefined }, { ...p, history: undefined });
+});
+
+test('hero stats from stars, tier and level match the screens (Dec 2026)', () => {
+  const cases = [ // hero, stars, tier, level, in-game Hero Stats (no gear, no widget)
+    ['Eric', 3, 0, 1, { atk: 856, def: 1116, hp: 16740 }],
+    ['Eric', 3, 0, 80, { atk: 1408, def: 1836, hp: 27540 }],
+    ['Marlin', 3, 2, 80, { atk: 1966, def: 1350, hp: 12150 }],
+    ['Forrest', 5, 0, 1, { atk: 866, def: 1740, hp: 16964 }],
+    ['Forrest', 5, 0, 65, { atk: 1058, def: 2124, hp: 20708 }],
+  ];
+  const none = { atk: 0, def: 0, hp: 0 };
+  for (const [hero, stars, tier, level, want] of cases) {
+    const r = C.setBase(data, { hero, statsMode: 'calc', stars, tier, level }, none);
+    assert.ok(r.base, hero + ' ' + r.error);
+    for (const k of C.STATS) {
+      const err = Math.abs(r.base[k] / want[k] - 1);
+      assert.ok(err < 0.005, `${hero} ${stars}* L${level} ${k}: ${Math.round(r.base[k])} vs ${want[k]}`);
+    }
+  }
+});
+
+test('current attack mode scales defence and HP; unknown stages are reported', () => {
+  const none = { atk: 0, def: 0, hp: 0 };
+  const r = C.setBase(data, { hero: 'Marlin', statsMode: 'attack', attack: 1966 }, none);
+  assert.ok(Math.abs(r.base.hp - 12150) < 30);
+  const u = C.setBase(data, { hero: 'Eric', statsMode: 'calc', stars: 4, tier: 4, level: 80 }, none);
+  assert.ok(u.error && u.error.includes('not known'));
+  const store = C.migrateStore({ profiles: [{ sets: [{ hero: 'X', totals: { atk: 1, def: 1, hp: 1 }, pieces: {} }] }] });
+  assert.strictEqual(store.profiles[0].sets[0].statsMode, 'manual', 'old sets keep their totals');
 });

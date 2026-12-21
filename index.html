@@ -70,7 +70,7 @@ pre.log { font-size: 0.75rem; white-space: pre-wrap; color: var(--muted); margin
 <script src="core.js"></script>
 <script>
 'use strict';
-const VERSION = '2026-12-21.1';
+const VERSION = '2026-12-21.2';
 const STORE_KEY = 'ksgear.v1';
 const C = window.KSGearCore;
 const TROOP_ICON = { infantry: '🛡️', cavalry: '🐎', archer: '🏹' };
@@ -205,25 +205,57 @@ function setBlock(s, i) {
         <label class="f">Max level<input type="number" inputmode="numeric" min="0" max="100" ${pa} data-pf="max" data-num="intnull" value="${v(pc.max)}"></label>
       </div></details>`}</div>`;
   }
+  const listed = C.findHero(DATA, s.hero);
+  const custom = !listed && (s.custom || s.hero);
+  const gens = [...new Set(DATA.heroes.heroes.map(h => h.gen))];
+  const heroSel = `<select ${a} data-act-hero="1">
+    <option value=""${!listed && !custom ? ' selected' : ''}>Choose a hero…</option>
+    ${gens.map(g => `<optgroup label="Gen ${g}">${DATA.heroes.heroes.filter(h => h.gen === g).map(h => `<option value="${esc(h.name)}"${listed && listed.name === h.name ? ' selected' : ''}>${TROOP_ICON[h.troop]} ${esc(h.name)}</option>`).join('')}</optgroup>`).join('')}
+    <option value="__other"${custom ? ' selected' : ''}>Other (not listed)</option></select>`;
   return `<div class="set"><h3>${TROOP_ICON[s.troop]} ${setName(s, i)}</h3>
   <div class="row">
-    <label class="f">Wearer<input type="text" ${a} data-sf="hero" value="${esc(s.hero)}" placeholder="Hero name"></label>
+    <label class="f">🧙 Wearer ${heroSel}</label>
     <label class="f">Troop ${sel('', [['infantry', 'Infantry'], ['cavalry', 'Cavalry'], ['archer', 'Archer']], s.troop, a + ' data-sf="troop"')}</label>
   </div>
+  ${custom ? `<div class="row"><label class="f">Name<input type="text" ${a} data-sf="hero" value="${esc(s.hero)}" placeholder="Hero name"></label></div>` : ''}
   <div class="row">
     <label class="f">Set ${sel('', [['main', 'Main'], ['secondary', 'Secondary']], s.kind, a + ' data-sf="kind"')}</label>
     <label class="f">Role ${sel('', [['tank', 'Tank'], ['damage', 'Damage']], s.role, a + ' data-sf="role"')}</label>
   </div>
   <label class="chk"><input type="checkbox" ${a} data-sf="arena"${s.arena ? ' checked' : ''}> 🏟️ Wearer fights in the arena</label>
-  ${s.arena ? `<p class="muted" style="margin:.4rem 0 .2rem">Wearer's conquest stats (with this gear on). Rough values are enough: 20–25% off moves targets by at most ~5 levels. Apply updates them; retype only after big hero upgrades.</p>
-  <div class="row">
-    <label class="f">🗡️ Attack<input type="number" inputmode="numeric" ${a} data-tot="atk" value="${v(s.totals.atk)}"></label>
-    <label class="f">🛡️ Defence<input type="number" inputmode="numeric" ${a} data-tot="def" value="${v(s.totals.def)}"></label>
-    <label class="f">❤️ HP<input type="number" inputmode="numeric" ${a} data-tot="hp" value="${v(s.totals.hp)}"></label>
-  </div>` : ''}
+  ${s.arena ? statsBlock(s, i, listed) : ''}
   <div class="pieces">${rows}</div>
   <div class="btns" style="margin-top:.5rem"><button class="danger" data-act="delset" ${a}>🗑️ Remove set</button></div>
   </div>`;
+}
+
+function statsBlock(s, i, listed) {
+  const a = `data-set="${i}"`;
+  const mode = listed ? (s.statsMode || 'manual') : 'manual';
+  const modes = [['calc', 'Calculate'], ['attack', 'Current attack'], ['manual', 'Manual']];
+  let h = `<div class="row"><label class="f">📊 Wearer's stats ${listed ? sel('', modes, mode, a + ' data-sf="statsMode"') : '<select disabled><option>Manual</option></select>'}</label></div>`;
+  if (mode === 'calc') {
+    h += `<div class="row">
+      <label class="f">⭐ Stars ${sel('', [1, 2, 3, 4, 5].map(n => [String(n), n + '★']), String(s.stars), a + ' data-sf="stars" data-num="int"')}</label>
+      <label class="f">Tier ${sel('', [0, 1, 2, 3, 4, 5].map(n => [String(n), 'Tier ' + n]), String(s.tier), a + ' data-sf="tier" data-num="int"')}</label>
+      <label class="f">Level<input type="number" inputmode="numeric" min="1" max="80" ${a} data-sf="level" data-num="int" value="${v(s.level)}"></label>
+    </div>`;
+  } else if (mode === 'attack') {
+    h += `<div class="row"><label class="f">🗡️ Hero Attack now (Hero Stats screen, with gear and widget)<input type="number" inputmode="numeric" ${a} data-sf="attack" data-num="int" value="${v(s.attack)}"></label></div>`;
+  } else {
+    h += `<p class="muted" style="margin:.2rem 0">Conquest stats now, with this gear on. Rough values are enough: 20–25% off moves targets by at most ~5 levels.</p>
+    <div class="row">
+      <label class="f">🗡️ Attack<input type="number" inputmode="numeric" ${a} data-tot="atk" value="${v(s.totals.atk)}"></label>
+      <label class="f">🛡️ Defence<input type="number" inputmode="numeric" ${a} data-tot="def" value="${v(s.totals.def)}"></label>
+      <label class="f">❤️ HP<input type="number" inputmode="numeric" ${a} data-tot="hp" value="${v(s.totals.hp)}"></label>
+    </div>`;
+  }
+  if (mode !== 'manual') {
+    const b = C.setBase(DATA, { ...s, statsMode: mode }, C.setGear(DATA, s));
+    h += b.error ? `<p class="muted err" id="sb${i}">⚠️ ${esc(b.error)}.</p>`
+      : `<p class="muted" id="sb${i}">Without gear: 🗡️ ${fmt(b.base.atk)} · 🛡️ ${fmt(b.base.def)} · ❤️ ${fmt(b.base.hp)}${mode === 'calc' ? ' (calculated; not for heroes with a widget)' : ''}</p>`;
+  }
+  return h;
 }
 
 function resultCard(p) {
@@ -310,10 +342,25 @@ document.addEventListener('input', e => {
     p.ratesNote = '';
   } else if (el.dataset.tot) {
     p.sets[+el.dataset.set].totals[el.dataset.tot] = num(el);
+  } else if (el.dataset.actHero) {
+    const s = p.sets[+el.dataset.set];
+    if (el.value === '__other') { s.custom = true; s.hero = ''; s.statsMode = 'manual'; }
+    else {
+      s.custom = false; s.hero = el.value;
+      const h = C.findHero(DATA, el.value);
+      if (h) { s.troop = h.troop; s.role = h.troop === 'infantry' ? 'tank' : 'damage'; }
+    }
+    result = null; save(); render(); return;
   } else if (el.dataset.sf) {
     const s = p.sets[+el.dataset.set];
-    s[el.dataset.sf] = el.type === 'checkbox' ? el.checked : el.value;
-    if (el.dataset.sf !== 'hero') { result = null; save(); render(); return; }
+    const f = el.dataset.sf;
+    if (el.type === 'checkbox') s[f] = el.checked;
+    else if (el.dataset.num) s[f] = num(el) == null ? null : Math.floor(num(el));
+    else s[f] = el.value;
+    result = null;
+    if (f === 'hero') { save(); return; }
+    if (f === 'level' || f === 'attack') { save(); refreshStats(+el.dataset.set); return; }
+    save(); render(); return;
   } else if (el.dataset.pf) {
     const pc = p.sets[+el.dataset.set].pieces[el.dataset.slot];
     const f = el.dataset.pf;
@@ -393,6 +440,14 @@ document.addEventListener('click', e => {
   if (act === 'run') { const el = document.getElementById('plan'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }
 });
 
+function refreshStats(i) {
+  const s = active().sets[i], el = document.getElementById('sb' + i);
+  if (!el) return;
+  const b = C.setBase(DATA, s, C.setGear(DATA, s));
+  el.className = 'muted' + (b.error ? ' err' : '');
+  el.textContent = b.error ? '⚠️ ' + b.error + '.' : `Without gear: 🗡️ ${fmt(b.base.atk)} · 🛡️ ${fmt(b.base.def)} · ❤️ ${fmt(b.base.hp)}` + (s.statsMode === 'calc' ? ' (calculated; not for heroes with a widget)' : '');
+}
+
 function run() {
   logLines = [];
   const t0 = performance.now();
@@ -428,8 +483,9 @@ async function start() {
   load();
   try {
     DATA = window.KSGEAR_DATA || await (await fetch('data/gear-data.json', { cache: 'no-cache' })).json();
+    DATA.heroes = window.KSGEAR_HEROES || await (await fetch('data/heroes.json', { cache: 'no-cache' })).json();
   } catch (e) {
-    document.getElementById('app').innerHTML = '<div class="card err">⚠️ Could not load data/gear-data.json.</div>';
+    document.getElementById('app').innerHTML = '<div class="card err">⚠️ Could not load the data files.</div>';
     return;
   }
   render();

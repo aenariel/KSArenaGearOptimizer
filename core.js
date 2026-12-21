@@ -46,13 +46,60 @@
     return f * (data.expedition.base + data.expedition.perLevel * L) * (1 + data.masteryBonus.value * M);
   }
 
+  // ---------- hero stats ----------
+  function findHero(data, name) {
+    return ((data.heroes && data.heroes.heroes) || []).find(h => h.name === name) || null;
+  }
+  // Factor of max stats for stars/tier/level, or null when the star/tier point is unknown.
+  function progressionFactor(data, stars, tier, level) {
+    const hp = data.heroProgression;
+    const P = hp.P[stars + '-' + tier];
+    if (!P || !Number.isInteger(level) || level < 1) return null;
+    return P.value + hp.levelSlope.value * (level + hp.levelOffset.value);
+  }
+  // Hero conquest stats without gear for one set, by its stats mode. Returns { base } or { error }.
+  function setBase(data, s, gear) {
+    const h = findHero(data, s.hero);
+    // Heroes not in the list can only use typed totals.
+    const mode = h ? (s.statsMode || 'manual') : 'manual';
+    if (mode === 'calc' || mode === 'attack') {
+      let f;
+      if (mode === 'calc') {
+        f = progressionFactor(data, s.stars, s.tier, s.level);
+        if (f == null) return { error: `stats for ${s.stars}★ tier ${s.tier} are not known yet: use Current attack, or send a Promotion Preview of that stage` };
+      } else {
+        if (!isNum(s.attack) || s.attack <= 0) return { error: 'current attack is missing' };
+        f = (s.attack - gear.atk) / h.max.atk;
+        if (f <= 0) return { error: 'current attack is lower than what the gear alone gives' };
+      }
+      return { base: { atk: h.max.atk * f, def: h.max.def * f, hp: h.max.hp * f }, factor: f };
+    }
+    for (const k of STATS) if (!isNum(s.totals[k]) || s.totals[k] <= 0) return { error: `hero ${k.toUpperCase()} total is missing` };
+    const base = {};
+    for (const k of STATS) {
+      base[k] = s.totals[k] - gear[k];
+      if (base[k] <= 0) return { error: `${k.toUpperCase()} total is lower than what the gear alone gives` };
+    }
+    return { base };
+  }
+  function setGear(data, s) {
+    const gear = { atk: 0, def: 0, hp: 0 };
+    for (const sl of SLOTS) {
+      const pc = s.pieces[sl];
+      const c = pieceConquest(data, s.troop, sl, pc.rarity, pc.level, pc.mastery);
+      for (const k of STATS) gear[k] += c[k];
+    }
+    return gear;
+  }
+
   // ---------- profile schema ----------
   function emptyPiece() { return { rarity: 'none', level: 0, mastery: 0, lock: false, min: null, max: null }; }
   function newSet(troop, kind) {
     const pieces = {};
     for (const s of SLOTS) pieces[s] = emptyPiece();
     return { id: 's' + Math.random().toString(36).slice(2, 9), troop: troop || 'infantry', kind: kind || 'main',
-      hero: '', role: 'tank', arena: true, totals: { atk: null, def: null, hp: null }, pieces };
+      hero: '', role: 'tank', arena: true, statsMode: 'calc', stars: 3, tier: 0, level: 80, attack: null,
+      totals: { atk: null, def: null, hp: null }, pieces };
   }
   function newProfile(name) {
     const rates = {};
@@ -70,7 +117,11 @@
       if (!p.rates) p.rates = {};
       for (const t of TROOPS) if (!p.rates[t]) p.rates[t] = { leth: null, hp: null };
       if (!p.sets) p.sets = [];
-      for (const s of p.sets) for (const sl of SLOTS) if (!s.pieces[sl]) s.pieces[sl] = emptyPiece();
+      for (const s of p.sets) {
+        for (const sl of SLOTS) if (!s.pieces[sl]) s.pieces[sl] = emptyPiece();
+        // Sets made before hero modes keep their typed totals.
+        if (!s.statsMode) { s.statsMode = 'manual'; s.stars = 3; s.tier = 0; s.level = 80; s.attack = null; }
+      }
     }
     store.schema = SCHEMA;
     return store;
@@ -86,7 +137,7 @@
     const needRates = new Set();
     p.sets.forEach((s, i) => {
       const label = setLabel(s, i);
-      if (s.arena) for (const k of STATS) if (!isNum(s.totals[k]) || s.totals[k] <= 0) errors.push(`${label}: hero ${k.toUpperCase()} total is missing.`);
+      if (s.arena) { const b = setBase(data, s, setGear(data, s)); if (b.error) errors.push(`${label}: ${b.error}.`); }
       if (s.kind === 'main') needRates.add(s.troop);
       for (const sl of SLOTS) {
         const pc = s.pieces[sl];
@@ -106,15 +157,12 @@
   // Builds the working model: per-set base stats without gear, per-piece bounds.
   function buildModel(data, p, log) {
     const sets = p.sets.map((s, i) => {
-      const gear = { atk: 0, def: 0, hp: 0 };
-      for (const sl of SLOTS) {
-        const pc = s.pieces[sl];
-        const c = pieceConquest(data, s.troop, sl, pc.rarity, pc.level, pc.mastery);
-        for (const k of STATS) gear[k] += c[k];
+      let base = { atk: 0, def: 0, hp: 0 };
+      if (s.arena) {
+        const b = setBase(data, s, setGear(data, s));
+        if (b.error) throw new Error(`${setLabel(s, i)}: ${b.error}.`);
+        base = b.base;
       }
-      const base = {};
-      for (const k of STATS) base[k] = s.arena ? s.totals[k] - gear[k] : 0;
-      if (s.arena) for (const k of STATS) if (base[k] <= 0) throw new Error(`${setLabel(s, i)}: ${k.toUpperCase()} total is lower than what the gear alone gives. Check the totals.`);
       return { i, s, base, w: data.arenaWeights[s.role === 'damage' ? 'damage' : 'tank'] };
     });
     const pieces = [];
@@ -294,7 +342,12 @@
       pc.level = r.to; pc.mastery = r.mTo;
     }
     q.xp = res.xpLeft; q.hammers = res.hammersLeft;
-    res.arena.forEach((a, i) => { if (a) for (const k of STATS) q.sets[i].totals[k] = Math.round(a[k].to); });
+    res.arena.forEach((a, i) => {
+      if (!a) return;
+      const s = q.sets[i], mode = s.statsMode || 'manual';
+      if (mode === 'manual') for (const k of STATS) s.totals[k] = Math.round(a[k].to);
+      else if (mode === 'attack') s.attack = Math.round(a.atk.to);
+    });
     return q;
   }
   function undoApply(p) {
@@ -306,5 +359,5 @@
   }
 
   return { TROOPS, SLOTS, STATS, SCHEMA, xpStep, xpCum, hammerStep, pieceConquest, pieceExpedition,
-    newProfile, newSet, emptyPiece, migrateStore, validate, optimise, applyPlan, undoApply, setLabel };
+    newProfile, newSet, emptyPiece, migrateStore, findHero, progressionFactor, setBase, setGear, validate, optimise, applyPlan, undoApply, setLabel };
 });

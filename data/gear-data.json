@@ -1,6 +1,6 @@
 {
   "dataVersion": 1,
-  "updated": "2026-12-14",
+  "updated": "2026-12-21",
   "xpTable": {
     "note": "XP to go from +L to +L+1. Segments: L from..to inclusive, cost = a + b*(L - from).",
     "segments": [
@@ -202,6 +202,56 @@
       "hp": {
         "value": 0.33,
         "source": "Measured, Pingu #2116 (Pinga gave 0-0.46)",
+        "date": "2026-12"
+      }
+    }
+  },
+  "heroProgression": {
+    "note": "Hero conquest stats (no gear, no widget) = max x (P[stars-tier] + levelSlope x (level + levelOffset)). Same factor for attack, defence and health. P is the Promotion Preview value / max.",
+    "levelSlope": {
+      "value": 0.00274,
+      "source": "In-game: Eric 3* T0 level 1 vs 80 (0.002737); Forrest 5* levels 1-65 (0.00270)",
+      "date": "2026-12"
+    },
+    "levelOffset": {
+      "value": 4,
+      "source": "Fitted to Eric 3* T0 (levels 1, 80) and Marlin 3* T2 (level 80), error under 0.1%; origin unknown",
+      "date": "2026-12"
+    },
+    "P": {
+      "3-0": {
+        "value": 0.3215,
+        "source": "Promotion Preview, Rosa and Zoe 3* T0",
+        "date": "2026-12"
+      },
+      "3-1": {
+        "value": 0.3486,
+        "source": "Promotion Preview (+next tier), Rosa and Zoe 3* T0",
+        "date": "2026-12"
+      },
+      "3-2": {
+        "value": 0.3784,
+        "source": "Promotion Preview, Marlin 3* T2",
+        "date": "2026-12"
+      },
+      "3-3": {
+        "value": 0.4054,
+        "source": "Promotion Preview (+next tier), Marlin 3* T2",
+        "date": "2026-12"
+      },
+      "4-0": {
+        "value": 0.508,
+        "source": "Promotion Preview, Rosa and Zoe 4* T0",
+        "date": "2026-12"
+      },
+      "4-1": {
+        "value": 0.5459,
+        "source": "Promotion Preview (+next tier), Rosa and Zoe 4* T0",
+        "date": "2026-12"
+      },
+      "5-0": {
+        "value": 0.7698,
+        "source": "Derived from Forrest 5* Hero Stats at levels 1-65 (one hero)",
         "date": "2026-12"
       }
     }
