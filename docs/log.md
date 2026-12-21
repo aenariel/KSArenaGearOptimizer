@@ -66,3 +66,9 @@
 
 - Epic hero max stats taken from kingshotguide.org, which matches every in-game check (Howard, Fahd, Chenko, Yeonwoo); kingshotguide.com's epic values were wrong. Cavalry epics (Chenko, Fahd, Gordon) 1,776 / 2,220 / 17,760; archer epics (Amane, Diana, Quinn, Yeonwoo) 2,157 / 2,220 / 13,320. Legendaries and rares agree between the two sites.
 - Website warning on sets now only for heroes marked `unverified` (none at the moment).
+
+## 2026-12-21 — v2026-12-21.10
+
+- XP counted in steps of 10, as the game's materials give: a piece at level L holds ceil10(cumulative cost) (in-game: cavalry chest +26 shows 5/140, 1,885 needed, 1,890 held). Pool, level costs and plan deltas use the held XP, so every cost is a multiple of 10; total 0→+100 unchanged (73,320).
+- Test added for that chest: 228 defence, 1,140 HP, +24.10% cavalry health at +26, M0.
+- Widgets left for a future version (Pedro): Jabel's Banner of Faith Lv1 gives +60 / +60 / +600 (2.70% of her max stats), which explained most of her mismatch.

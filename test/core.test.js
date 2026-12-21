@@ -8,6 +8,10 @@ test('XP table matches the in-game checks', () => {
   assert.strictEqual(C.xpCum(data, 100), data.xpTable.checks.total0to100);
   assert.strictEqual(C.xpCum(data, 85), data.xpTable.checks.total0to85);
   assert.strictEqual(C.xpStep(data, 93), 2100);
+  // Chest +26 in-game holds 5/140 into the next level: 1,885 needed, 1,890 held.
+  assert.strictEqual(C.xpCum(data, 26), 1885);
+  assert.strictEqual(C.xpHeld(data, 26), 1890);
+  assert.strictEqual(C.xpStep(data, 26), 140);
 });
 
 test('piece formulas match the screens (Pingu #2116)', () => {
@@ -16,6 +20,10 @@ test('piece formulas match the screens (Pingu #2116)', () => {
   assert.ok(Math.abs(C.pieceConquest(data, 'infantry', 'helm', 'mythic', 85, 4).hp - 4251) <= 2);
   assert.strictEqual(+C.pieceExpedition(data, 'helm', 'mythic', 85, 4).toFixed(2), 62.65);
   assert.strictEqual(Math.round(C.pieceConquest(data, 'archer', 'helm', 'epic', 0, 0).atk), 109);
+  // Jabel's cavalry chest +26, mastery 0: 228 defence, 1,140 HP, +24.10% cavalry health.
+  const ch = C.pieceConquest(data, 'cavalry', 'chest', 'mythic', 26, 0);
+  assert.strictEqual(Math.round(ch.def), 228); assert.strictEqual(Math.round(ch.hp), 1140);
+  assert.strictEqual(+C.pieceExpedition(data, 'chest', 'mythic', 26, 0).toFixed(2), 24.1);
 });
 
 function sample() {

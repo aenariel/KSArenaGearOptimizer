@@ -23,6 +23,9 @@
     for (let i = 0; i < L; i++) t += xpStep(data, i);
     return t;
   }
+  // XP a piece holds at level L. Materials give multiples of 10, so when the cumulative cost ends in 5
+  // the piece keeps 5 extra XP in its bar (in-game: chest +26 shows 5/140). Reforge returns all of it.
+  function xpHeld(data, L) { return Math.ceil(xpCum(data, L) / 10) * 10; }
   function hammerStep(data, M) { return data.hammerCost.perStep * (M + 1); }
 
   // ---------- piece stats ----------
@@ -240,7 +243,7 @@
     let pool = p.xp;
     const levels = model.pieces.map(pc => pc.lo);
     const masts = model.pieces.map(pc => pc.M);
-    model.pieces.forEach(pc => { pool += xpCum(data, pc.cur) - xpCum(data, pc.lo); });
+    model.pieces.forEach(pc => { pool += xpHeld(data, pc.cur) - xpHeld(data, pc.lo); });
     if (pool < 0) throw new Error(`The minimum levels need ${-pool} XP more than you have.`);
     const poolStart = pool;
     const S = currentStats(data, model, levels, masts);
@@ -249,7 +252,7 @@
       let best = null;
       model.pieces.forEach((pc, j) => {
         if (pc.fixed || levels[j] >= pc.hi) return;
-        const cost = xpStep(data, levels[j]);
+        const cost = xpHeld(data, levels[j] + 1) - xpHeld(data, levels[j]);
         if (cost > pool) return;
         const g = stepGain(data, p, pc, S[pc.set.i], levels[j], masts[j], levels[j] + 1, masts[j], scale);
         const v = g / cost;
@@ -318,7 +321,7 @@
       setIndex: pc.set.i, slot: pc.slot, rarity: pc.rarity,
       from: pc.cur, to: xp.levels[j], mFrom: pc.M, mTo: hm.masts[j],
       reforge: xp.levels[j] < pc.cur,
-      xpDelta: xpCum(data, xp.levels[j]) - xpCum(data, pc.cur),
+      xpDelta: xpHeld(data, xp.levels[j]) - xpHeld(data, pc.cur),
       fixed: pc.fixed, why: pc.why,
       range: [Math.min(low.levels[j], high.levels[j]), Math.max(low.levels[j], high.levels[j])],
     }));
@@ -374,6 +377,6 @@
     return q;
   }
 
-  return { TROOPS, SLOTS, STATS, SCHEMA, xpStep, xpCum, hammerStep, pieceConquest, pieceExpedition,
+  return { TROOPS, SLOTS, STATS, SCHEMA, xpStep, xpCum, xpHeld, hammerStep, pieceConquest, pieceExpedition,
     newProfile, newSet, emptyPiece, migrateStore, findHero, starTierFactor, progressionFactor, setBase, setGear, roleOf, validate, optimise, applyPlan, undoApply, setLabel };
 });
