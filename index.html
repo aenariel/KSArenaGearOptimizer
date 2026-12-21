@@ -34,7 +34,7 @@ details.item > summary { text-transform: none; letter-spacing: 0; font-size: 0.9
 details.item > summary .muted { font-weight: 400; margin-left: auto; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 0.75rem; align-items: start; margin-bottom: 0.75rem; }
 .grid > .card { margin: 0; }
-.pieces { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 0 0.75rem; }
+.pieces { display: block; }
 @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; } }
 .card h3 { font-size: 0.98rem; margin: 0.2rem 0 0.5rem; }
 .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-end; margin-bottom: 0.5rem; }
@@ -50,9 +50,13 @@ button:disabled { opacity: 0.5; cursor: default; }
 .piece { border-top: 1px solid var(--line); padding: 0.45rem 0 0.2rem 0.55rem; border-left: 5px solid var(--rar, var(--line)); margin-top: 0.2rem; }
 .r-mythic { --rar: #d4a017; } .r-epic { --rar: #9b59d0; } .r-none { --rar: #8c8c8c; }
 .dot { display: inline-block; width: 0.8em; height: 0.8em; border-radius: 50%; background: var(--rar); vertical-align: -0.05em; margin-right: 0.25em; border: 1px solid rgba(0,0,0,0.25); }
-.piece .row { margin-bottom: 0.3rem; }
-.piece label.f { flex: 1 1 5.5rem; }
-.slot { font-weight: 600; flex: 1 1 6rem; align-self: center; }
+.piece .row { margin-bottom: 0.2rem; gap: 0.35rem; }
+.piece .slot { font-weight: 600; flex: 1 0 5.4rem; align-self: center; white-space: nowrap; }
+.piece label.fr { flex: 1 1 5.6rem; }
+.piece label.fn { flex: 0 1 3.7rem; min-width: 3.2rem; }
+.piece .sub { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.2rem 0.9rem; font-size: 0.85rem; }
+.piece .sub details.lim { flex: 1 1 8rem; }
+label.f.sm { flex: 1 1 5rem; }
 details.lim { font-size: 0.85rem; color: var(--muted); }
 details.lim .row { margin: 0.35rem 0 0.2rem; }
 table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
@@ -83,7 +87,7 @@ pre.log { font-size: 0.75rem; white-space: pre-wrap; color: var(--muted); margin
 <script src="core.js"></script>
 <script>
 'use strict';
-const VERSION = '2026-12-21.6';
+const VERSION = '2026-12-21.7';
 const STORE_KEY = 'ksgear.v1';
 const C = window.KSGearCore;
 const TROOP_ICON = { infantry: '🛡️', cavalry: '🐎', archer: '🏹' };
@@ -217,16 +221,16 @@ function setBlock(s, i) {
     const off = pc.rarity === 'none' ? ' disabled' : '';
     rows += `<div class="piece r-${pc.rarity}"><div class="row">
         <span class="slot">${SLOT_ICON[sl]} ${SLOT_NAME[sl]}</span>
-        <label class="f"><span><span class="dot"></span>Rarity</span> ${sel('', [['mythic', 'Mythic (gold)'], ['epic', 'Epic (purple)'], ['none', 'None']], pc.rarity, pa + ' data-pf="rarity"')}</label>
-      </div>${pc.rarity === 'none' ? '' : `<div class="row">
-        <label class="f">Level<input type="number" inputmode="numeric" min="0" max="100" ${pa} data-pf="level" data-num="int" value="${pc.level}"></label>
-        ${pc.rarity === 'mythic' ? `<label class="f">Mastery<input type="number" inputmode="numeric" min="0" max="10" ${pa} data-pf="mastery" data-num="int" value="${pc.mastery}"></label>` : ''}
-        <label class="chk" title="Keep this piece as it is"><input type="checkbox" ${pa} data-pf="lock"${pc.lock ? ' checked' : ''}> 🔒 Lock</label>
-      </div>
+        <label class="f fr"><span><span class="dot"></span>Rarity</span> ${sel('', [['mythic', 'Mythic'], ['epic', 'Epic'], ['none', 'None']], pc.rarity, pa + ' data-pf="rarity"')}</label>
+        ${pc.rarity === 'none' ? '' : `<label class="f fn">Level<input type="number" inputmode="numeric" min="0" max="100" ${pa} data-pf="level" data-num="int" value="${pc.level}"></label>
+        ${pc.rarity === 'mythic' ? `<label class="f fn">Mastery<input type="number" inputmode="numeric" min="0" max="10" ${pa} data-pf="mastery" data-num="int" value="${pc.mastery}"></label>` : ''}
+`}
+      </div>${pc.rarity === 'none' ? '' : `<div class="sub">
+      <label class="chk muted" title="Keep this piece as it is"><input type="checkbox" ${pa} data-pf="lock"${pc.lock ? ' checked' : ''}> 🔒 Lock</label>
       <details class="lim"${pc.min != null || pc.max != null ? ' open' : ''}><summary>↕️ Limits</summary><div class="row">
         <label class="f">Min level<input type="number" inputmode="numeric" min="0" max="100" ${pa} data-pf="min" data-num="intnull" value="${v(pc.min)}"></label>
         <label class="f">Max level<input type="number" inputmode="numeric" min="0" max="100" ${pa} data-pf="max" data-num="intnull" value="${v(pc.max)}"></label>
-      </div></details>`}</div>`;
+      </div></details></div>`}</div>`;
   }
   const listed = C.findHero(DATA, s.hero);
   const custom = !listed && (s.custom || s.hero);
@@ -240,14 +244,11 @@ function setBlock(s, i) {
   return card('set:' + (s.id || i), `${TROOP_ICON[s.troop]} ${setName(s, i)} <span class="muted">${s.kind === 'main' ? 'Main' : 'Secondary'}${stage}</span>`, `
   <div class="row">
     <label class="f">🧙 Wearer ${heroSel}</label>
-    <label class="f">Troop ${sel('', [['infantry', 'Infantry'], ['cavalry', 'Cavalry'], ['archer', 'Archer']], s.troop, a + ' data-sf="troop"')}</label>
+    <label class="f sm">Troop ${sel('', [['infantry', 'Infantry'], ['cavalry', 'Cavalry'], ['archer', 'Archer']], s.troop, a + ' data-sf="troop"')}</label>
+    <label class="f sm">Set ${sel('', [['main', 'Main'], ['secondary', 'Secondary']], s.kind, a + ' data-sf="kind"')}</label>
   </div>
   ${custom ? `<div class="row"><label class="f">Name<input type="text" ${a} data-sf="hero" value="${esc(s.hero)}" placeholder="Hero name"></label></div>` : ''}
-  <div class="row">
-    <label class="f">Set ${sel('', [['main', 'Main'], ['secondary', 'Secondary']], s.kind, a + ' data-sf="kind"')}</label>
-  </div>
-  <label class="chk"><input type="checkbox" ${a} data-sf="arena"${s.arena ? ' checked' : ''}> 🏟️ Wearer fights in the arena</label>
-  ${s.arena ? statsBlock(s, i, listed) : ''}
+  ${statsBlock(s, i, listed)}
   <div class="pieces">${rows}</div>
   <div class="btns" style="margin-top:.5rem"><button class="danger" data-act="delset" ${a}>🗑️ Remove set</button></div>`, true, 'item');
 }
@@ -256,7 +257,9 @@ function statsBlock(s, i, listed) {
   const a = `data-set="${i}"`;
   const mode = listed ? (s.statsMode || 'manual') : 'manual';
   const modes = [['calc', 'Calculate'], ['attack', 'Current attack'], ['manual', 'Manual']];
-  let h = `<div class="row"><label class="f">📊 Wearer's stats ${listed ? sel('', modes, mode, a + ' data-sf="statsMode"') : '<select disabled><option>Manual</option></select>'}</label></div>`;
+  let h = `<div class="row"><label class="chk" style="flex:1 1 9rem"><input type="checkbox" ${a} data-sf="arena"${s.arena ? ' checked' : ''}> 🏟️ Fights in the arena</label>
+    ${s.arena ? `<label class="f">📊 Wearer's stats ${listed ? sel('', modes, mode, a + ' data-sf="statsMode"') : '<select disabled><option>Manual</option></select>'}</label>` : ''}</div>`;
+  if (!s.arena) return h;
   if (mode === 'calc') {
     h += `<div class="row">
       <label class="f">⭐ Stars ${sel('', [1, 2, 3, 4, 5].map(n => [String(n), n + '★']), String(s.stars), a + ' data-sf="stars" data-num="int"')}</label>

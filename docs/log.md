@@ -52,3 +52,7 @@
 - Each set shows stats without and with gear, and the arena role.
 - Role field removed: tank when the hero's max defence > attack, otherwise damage (typed totals for unlisted heroes).
 - Plan shows stats after the plan (with gear): now → after and %.
+
+## 2026-12-21 — v2026-12-21.7
+
+- Compact gear sets: each piece is one row (slot, rarity, level, mastery) plus a small line with Lock and Limits; wearer, troop and set type share one row; "fights in the arena" sits beside the stats mode. Desktop form height for 5 sets 2,753 → 2,114 px; set cards about 40% shorter.
