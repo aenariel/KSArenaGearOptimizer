@@ -70,7 +70,7 @@ pre.log { font-size: 0.75rem; white-space: pre-wrap; color: var(--muted); margin
 <script src="core.js"></script>
 <script>
 'use strict';
-const VERSION = '2026-12-21.4';
+const VERSION = '2026-12-21.5';
 const STORE_KEY = 'ksgear.v1';
 const C = window.KSGearCore;
 const TROOP_ICON = { infantry: '🛡️', cavalry: '🐎', archer: '🏹' };
@@ -91,7 +91,7 @@ function save() { if (!safeSet(STORE_KEY, JSON.stringify(store))) note('Could no
 function active() { return store.profiles.find(p => p.id === store.activeId) || null; }
 let noteMsg = '';
 function note(m) { noteMsg = m; }
-const DEFAULT_NOTE = 'Default values: infantry lethality and all health measured on Pingu #2116 battle reports (Dec 2026); cavalry and archer lethality are estimates.';
+const DEFAULT_NOTE = 'Default values (Dec 2026): infantry lethality and all health from Pingu #2116 PvP reports; archer and cavalry lethality from Pingu #2116 bear damage shares, assuming balanced stats.';
 function setDefaultRates(p) {
   for (const t of C.TROOPS) for (const k of ['leth', 'hp']) p.rates[t][k] = DATA.defaultRates[t][k].value;
   p.ratesNote = DEFAULT_NOTE;

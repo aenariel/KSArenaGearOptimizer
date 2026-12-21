@@ -40,3 +40,7 @@
 - Star/tier table replaced by a formula (Pedro: no per-account reference values). P(s, t) = step1 × [7 × (1 + (g^(s−1) − 1)/(g − 1)) + (t + 0.1 if t ≥ 2) × g^(s−1)], step1 0.01352, g 1.404; plus (level + 4)/365. Fitted to 15 preview points from 1★ to 5★ (Helga 1★, Saul 2★, Rosa/Zoe/Marlin/Jaeger/Hilde 3★, Rosa/Zoe/Sophia/Yeonwoo 4★, Forrest 5★): max error 0.23%; 5★ L80 = max. Checks kept in `gear-data.json` and tested.
 - Yeonwoo/Amane stats were swapped on kingshotguide.com; Yeonwoo fixed from Pedro's preview, Amane unverified.
 - 5★ has only tier 0 in the selector.
+
+## 2026-12-21 — v2026-12-21.5
+
+- Default expedition values: archer lethality 0.8 → 0.73 and cavalry lethality 0.5 → 0.18, from Pingu #2116 bear damage shares (archers ~78%, cavalry ~19%) with the archers' total lethality (433%) taken for both (balanced stats, no typed numbers — Pedro's choice). Existing profiles change only with "Use default values".

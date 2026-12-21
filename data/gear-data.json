@@ -183,8 +183,8 @@
     },
     "cavalry": {
       "leth": {
-        "value": 0.5,
-        "source": "Estimated, not measured",
+        "value": 0.18,
+        "source": "Bear, Pingu #2116 (Dec 2026): cavalry ~19% of damage, total lethality taken equal to the archers' (433%, balanced stats) -> 5 x 0.19 / 5.33",
         "date": "2026-12"
       },
       "hp": {
@@ -195,8 +195,8 @@
     },
     "archer": {
       "leth": {
-        "value": 0.8,
-        "source": "Estimated, not measured",
+        "value": 0.73,
+        "source": "Bear, Pingu #2116 (Dec 2026): archers ~78% of damage, archer lethality total 433% -> 5 x 0.78 / 5.33",
         "date": "2026-12"
       },
       "hp": {
