@@ -13,3 +13,9 @@
 
 - Cancel button under the plan: discards it without saving anything.
 - Spare XP label says it is total XP points.
+
+## 2026-12-21 — v2026-12-21.1
+
+- Rarity colour: coloured bar on each piece and a dot by the rarity selector (gold mythic, purple epic, grey none).
+- Mastery field shown only on mythic pieces.
+- Hint on hero totals: rough values are enough. Test (5 sets, 30k XP): totals all ×0.8 or ×1.25 move targets by at most 2–4 levels, one hero ×0.8/×1.25 by at most 5, all ×2 by up to 10.

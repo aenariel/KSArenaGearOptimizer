@@ -34,7 +34,9 @@ button.primary { background: var(--accent); color: var(--accent-ink); border-col
 button.danger { color: var(--bad); }
 button:disabled { opacity: 0.5; cursor: default; }
 .set { border: 1px solid var(--line); border-radius: 8px; padding: 0.6rem; margin-bottom: 0.6rem; }
-.piece { border-top: 1px solid var(--line); padding: 0.45rem 0 0.2rem; }
+.piece { border-top: 1px solid var(--line); padding: 0.45rem 0 0.2rem 0.55rem; border-left: 5px solid var(--rar, var(--line)); margin-top: 0.2rem; }
+.r-mythic { --rar: #d4a017; } .r-epic { --rar: #9b59d0; } .r-none { --rar: #8c8c8c; }
+.dot { display: inline-block; width: 0.8em; height: 0.8em; border-radius: 50%; background: var(--rar); vertical-align: -0.05em; margin-right: 0.25em; border: 1px solid rgba(0,0,0,0.25); }
 .piece .row { margin-bottom: 0.3rem; }
 .piece label.f { flex: 1 1 5.5rem; }
 .slot { font-weight: 600; flex: 1 1 6rem; align-self: center; }
@@ -68,7 +70,7 @@ pre.log { font-size: 0.75rem; white-space: pre-wrap; color: var(--muted); margin
 <script src="core.js"></script>
 <script>
 'use strict';
-const VERSION = '2026-12-14.2';
+const VERSION = '2026-12-21.1';
 const STORE_KEY = 'ksgear.v1';
 const C = window.KSGearCore;
 const TROOP_ICON = { infantry: '🛡️', cavalry: '🐎', archer: '🏹' };
@@ -190,12 +192,12 @@ function setBlock(s, i) {
     const pc = s.pieces[sl];
     const pa = `data-set="${i}" data-slot="${sl}"`;
     const off = pc.rarity === 'none' ? ' disabled' : '';
-    rows += `<div class="piece"><div class="row">
+    rows += `<div class="piece r-${pc.rarity}"><div class="row">
         <span class="slot">${SLOT_ICON[sl]} ${SLOT_NAME[sl]}</span>
-        <label class="f">Rarity ${sel('', [['mythic', 'Mythic'], ['epic', 'Epic'], ['none', 'None']], pc.rarity, pa + ' data-pf="rarity"')}</label>
+        <label class="f"><span><span class="dot"></span>Rarity</span> ${sel('', [['mythic', 'Mythic (gold)'], ['epic', 'Epic (purple)'], ['none', 'None']], pc.rarity, pa + ' data-pf="rarity"')}</label>
       </div>${pc.rarity === 'none' ? '' : `<div class="row">
         <label class="f">Level<input type="number" inputmode="numeric" min="0" max="100" ${pa} data-pf="level" data-num="int" value="${pc.level}"></label>
-        <label class="f">Mastery<input type="number" inputmode="numeric" min="0" max="10" ${pa} data-pf="mastery" data-num="int" value="${pc.mastery}"${pc.rarity === 'epic' ? ' disabled' : ''}></label>
+        ${pc.rarity === 'mythic' ? `<label class="f">Mastery<input type="number" inputmode="numeric" min="0" max="10" ${pa} data-pf="mastery" data-num="int" value="${pc.mastery}"></label>` : ''}
         <label class="chk" title="Keep this piece as it is"><input type="checkbox" ${pa} data-pf="lock"${pc.lock ? ' checked' : ''}> 🔒 Lock</label>
       </div>
       <details class="lim"${pc.min != null || pc.max != null ? ' open' : ''}><summary>↕️ Limits</summary><div class="row">
@@ -213,7 +215,7 @@ function setBlock(s, i) {
     <label class="f">Role ${sel('', [['tank', 'Tank'], ['damage', 'Damage']], s.role, a + ' data-sf="role"')}</label>
   </div>
   <label class="chk"><input type="checkbox" ${a} data-sf="arena"${s.arena ? ' checked' : ''}> 🏟️ Wearer fights in the arena</label>
-  ${s.arena ? `<p class="muted" style="margin:.4rem 0 .2rem">Wearer's conquest stats now (with this gear on):</p>
+  ${s.arena ? `<p class="muted" style="margin:.4rem 0 .2rem">Wearer's conquest stats (with this gear on). Rough values are enough: 20–25% off moves targets by at most ~5 levels. Apply updates them; retype only after big hero upgrades.</p>
   <div class="row">
     <label class="f">🗡️ Attack<input type="number" inputmode="numeric" ${a} data-tot="atk" value="${v(s.totals.atk)}"></label>
     <label class="f">🛡️ Defence<input type="number" inputmode="numeric" ${a} data-tot="def" value="${v(s.totals.def)}"></label>
