@@ -91,6 +91,13 @@
     }
     return { base };
   }
+  // Arena role from the hero's own stats: more defence than attack = tank, otherwise damage.
+  function roleOf(data, s) {
+    const h = findHero(data, s.hero);
+    if (h) return h.max.def > h.max.atk ? 'tank' : 'damage';
+    if (isNum(s.totals.atk) && isNum(s.totals.def)) return s.totals.def > s.totals.atk ? 'tank' : 'damage';
+    return s.role === 'tank' ? 'tank' : 'damage';
+  }
   function setGear(data, s) {
     const gear = { atk: 0, def: 0, hp: 0 };
     for (const sl of SLOTS) {
@@ -172,7 +179,7 @@
         if (b.error) throw new Error(`${setLabel(s, i)}: ${b.error}.`);
         base = b.base;
       }
-      return { i, s, base, w: data.arenaWeights[s.role === 'damage' ? 'damage' : 'tank'] };
+      return { i, s, base, w: data.arenaWeights[roleOf(data, s)] };
     });
     const pieces = [];
     sets.forEach(ms => {
@@ -368,5 +375,5 @@
   }
 
   return { TROOPS, SLOTS, STATS, SCHEMA, xpStep, xpCum, hammerStep, pieceConquest, pieceExpedition,
-    newProfile, newSet, emptyPiece, migrateStore, findHero, starTierFactor, progressionFactor, setBase, setGear, validate, optimise, applyPlan, undoApply, setLabel };
+    newProfile, newSet, emptyPiece, migrateStore, findHero, starTierFactor, progressionFactor, setBase, setGear, roleOf, validate, optimise, applyPlan, undoApply, setLabel };
 });

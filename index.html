@@ -16,12 +16,26 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.45 system-ui, sans-serif; }
-main { max-width: 760px; margin: 0 auto; padding: 0.75rem; }
+main { max-width: 1240px; margin: 0 auto; padding: 0.75rem; }
 header { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
 header h1 { font-size: 1.35rem; margin: 0; flex: 1; }
 .ver { color: var(--muted); font-size: 0.8rem; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 0.75rem; margin: 0 0 0.75rem; }
 .card > h2 { font-size: 1.05rem; margin: 0 0 0.6rem; }
+details.card { padding: 0 0.75rem; }
+details.card[open] { padding-bottom: 0.75rem; }
+details.card > summary { list-style: none; display: flex; align-items: center; gap: 0.55rem; cursor: pointer; padding: 0.65rem 0; font-size: 0.88rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; user-select: none; }
+details.card > summary::-webkit-details-marker { display: none; }
+details.card > summary::before { content: ""; flex: none; width: 0.45rem; height: 0.45rem; margin: 0 0.15rem; border-right: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: rotate(-45deg); transition: transform .15s; }
+details.card[open] > summary::before { transform: rotate(45deg); }
+details.card[open] > summary { border-bottom: 1px solid var(--line); margin-bottom: 0.6rem; }
+details.card details.card { background: var(--bg); border-radius: 8px; margin: 0; }
+details.item > summary { text-transform: none; letter-spacing: 0; font-size: 0.95rem; flex-wrap: wrap; }
+details.item > summary .muted { font-weight: 400; margin-left: auto; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 0.75rem; align-items: start; margin-bottom: 0.75rem; }
+.grid > .card { margin: 0; }
+.pieces { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 0 0.75rem; }
+@media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; } }
 .card h3 { font-size: 0.98rem; margin: 0.2rem 0 0.5rem; }
 .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-end; margin-bottom: 0.5rem; }
 label.f { display: flex; flex-direction: column; font-size: 0.85rem; color: var(--muted); min-width: 0; flex: 1 1 7rem; }
@@ -33,7 +47,6 @@ button { background: var(--input); border: 1px solid var(--line); border-radius:
 button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
 button.danger { color: var(--bad); }
 button:disabled { opacity: 0.5; cursor: default; }
-.set { border: 1px solid var(--line); border-radius: 8px; padding: 0.6rem; margin-bottom: 0.6rem; }
 .piece { border-top: 1px solid var(--line); padding: 0.45rem 0 0.2rem 0.55rem; border-left: 5px solid var(--rar, var(--line)); margin-top: 0.2rem; }
 .r-mythic { --rar: #d4a017; } .r-epic { --rar: #9b59d0; } .r-none { --rar: #8c8c8c; }
 .dot { display: inline-block; width: 0.8em; height: 0.8em; border-radius: 50%; background: var(--rar); vertical-align: -0.05em; margin-right: 0.25em; border: 1px solid rgba(0,0,0,0.25); }
@@ -70,7 +83,7 @@ pre.log { font-size: 0.75rem; white-space: pre-wrap; color: var(--muted); margin
 <script src="core.js"></script>
 <script>
 'use strict';
-const VERSION = '2026-12-21.5';
+const VERSION = '2026-12-21.6';
 const STORE_KEY = 'ksgear.v1';
 const C = window.KSGearCore;
 const TROOP_ICON = { infantry: '🛡️', cavalry: '🐎', archer: '🏹' };
@@ -90,6 +103,19 @@ function load() {
 function save() { if (!safeSet(STORE_KEY, JSON.stringify(store))) note('Could not save in this browser (storage blocked). Export to keep your data.'); }
 function active() { return store.profiles.find(p => p.id === store.activeId) || null; }
 let noteMsg = '';
+const CARDS_KEY = 'ksgear.cards';
+let cardOpen = {};
+try { cardOpen = JSON.parse(safeGet(CARDS_KEY)) || {}; } catch (e) { cardOpen = {}; }
+function card(key, title, body, defOpen, cls) {
+  const open = key in cardOpen ? cardOpen[key] : defOpen;
+  return `<details class="card${cls ? ' ' + cls : ''}" data-key="${key}"${open ? ' open' : ''}><summary>${title}</summary>${body}</details>`;
+}
+document.addEventListener('toggle', e => {
+  const d = e.target;
+  if (!d.dataset || !d.dataset.key) return;
+  cardOpen[d.dataset.key] = d.open;
+  safeSet(CARDS_KEY, JSON.stringify(cardOpen));
+}, true);
 function note(m) { noteMsg = m; }
 const DEFAULT_NOTE = 'Default values (Dec 2026): infantry lethality and all health from Pingu #2116 PvP reports; archer and cavalry lethality from Pingu #2116 bear damage shares, assuming balanced stats.';
 function setDefaultRates(p) {
@@ -124,9 +150,9 @@ function render() {
   const p = active();
   let h = '';
   if (noteMsg) h += `<div class="card err">⚠️ ${esc(noteMsg)}</div>`;
-  h += profileCard(p);
+  h += `<div class="grid">${profileCard(p)}${p ? accountCard(p) + ratesCard(p) : ''}</div>`;
   if (p) {
-    h += accountCard(p) + ratesCard(p) + setsCard(p);
+    h += setsCard(p);
     h += `<div class="card"><div class="btns"><button class="primary" data-act="run">▶️ Optimise</button></div></div>`;
     if (result) h += resultCard(p);
   }
@@ -136,7 +162,7 @@ function render() {
 
 function profileCard(p) {
   const opts = store.profiles.map(x => [x.id, esc(x.name) + (x.kingdom ? ' · #' + esc(x.kingdom) : '')]);
-  return `<section class="card"><h2>👤 Account profile</h2>
+  return card('profile', '👤 Account profile', `
   ${store.profiles.length ? `<div class="row"><label class="f">Profile ${sel('', opts, store.activeId, 'data-act="pick"')}</label></div>` : '<p class="muted">No profiles yet. Create one per game account.</p>'}
   <div class="btns">
     <button data-act="newprof">➕ New</button>
@@ -144,11 +170,11 @@ function profileCard(p) {
     <button data-act="export">💾 Export</button>
     <button data-act="copyexport">📋 Copy export</button>
     <label class="chk"><button data-act="importbtn">📂 Import</button><input type="file" id="importfile" accept="application/json" hidden></label>
-  </div></section>`;
+  </div>`, true);
 }
 
 function accountCard(p) {
-  return `<section class="card"><h2>🏰 Account</h2>
+  return card('account', '🏰 Account', `
   <div class="row">
     <label class="f">Name<input type="text" data-k="name" value="${esc(p.name)}"></label>
     <label class="f">Kingdom<input type="text" data-k="kingdom" value="${esc(p.kingdom)}" placeholder="2116"></label>
@@ -157,8 +183,7 @@ function accountCard(p) {
     <label class="f">✨ Spare XP (total points)<input type="number" inputmode="numeric" min="0" data-k="xp" data-num="int" value="${v(p.xp)}"></label>
     <label class="f">🔨 Hammers<input type="number" inputmode="numeric" min="0" data-k="hammers" data-num="int" value="${v(p.hammers)}"></label>
   </div>
-  <label class="chk"><input type="checkbox" data-k="leadsRallies"${p.leadsRallies ? ' checked' : ''}> 🐻 This account starts bear rallies (keeps main helm/boots XP, hammers to helm/boots first)</label>
-  </section>`;
+  <label class="chk"><input type="checkbox" data-k="leadsRallies"${p.leadsRallies ? ' checked' : ''}> 🐻 This account starts bear rallies (keeps main helm/boots XP, hammers to helm/boots first)</label>`, true);
 }
 
 function ratesCard(p) {
@@ -167,22 +192,20 @@ function ratesCard(p) {
   for (const t of C.TROOPS) rows += `<tr><td>${TROOP_ICON[t]} ${t}</td>
     <td><input type="number" step="0.01" inputmode="decimal" data-rate="${t}" data-stat="leth" value="${v(p.rates[t].leth)}"></td>
     <td><input type="number" step="0.01" inputmode="decimal" data-rate="${t}" data-stat="hp" value="${v(p.rates[t].hp)}"></td></tr>`;
-  return `<section class="card"><h2>⚔️ Expedition value</h2>
+  return card('rates', '⚔️ Expedition value', `
   <p class="muted">Each piece also gives your troops lethality (helm, boots) or health (gloves, chest) in marches. These values say how much that is worth against arena stats: a value of 0.5 means 1 point of that troop's lethality or health (e.g. 62.6% → 63.6%) is worth the same as +0.5% on one arena hero's stat. 0 = expedition doesn't matter; higher = it matters more. Used only for main sets.</p>
   <table><tr><th>Troop</th><th>Lethality</th><th>Health</th></tr>${rows}</table>
   ${p.ratesNote ? `<p class="muted">ℹ️ ${esc(p.ratesNote)}</p>` : ''}
   <div class="btns" style="margin-top:.5rem"><button data-act="defrates">↺ Use default values</button></div>
   ${others.length ? `<div class="row" style="margin-top:.5rem"><label class="f">📋 Copy from ${sel('', others.map(x => [x.id, esc(x.name)]), '', 'id="copyfrom"')}</label></div>
-  <div class="btns"><button data-act="copyrates">Copy rates</button><button data-act="copytotals">Copy hero totals</button></div>` : ''}
-  </section>`;
+  <div class="btns"><button data-act="copyrates">Copy rates</button><button data-act="copytotals">Copy hero totals</button></div>` : ''}`, false);
 }
 
 function setsCard(p) {
-  let h = `<section class="card"><h2>🛡️ Gear sets</h2>
-  <p class="muted">One set per troop type and wearer. Main = worn by a march/rally leader (counts for expedition, can take hammers). Secondary = arena-only.</p>`;
+  let h = `<p class="muted">One set per troop type and wearer. Main = worn by a march/rally leader (counts for expedition, can take hammers). Secondary = arena-only.</p><div class="grid">`;
   p.sets.forEach((s, i) => { h += setBlock(s, i); });
-  h += `<div class="btns"><button data-act="addset">➕ Add set</button></div></section>`;
-  return h;
+  h += `</div><div class="btns"><button data-act="addset">➕ Add set</button></div>`;
+  return card('sets', '🛡️ Gear sets', h, true);
 }
 
 function setBlock(s, i) {
@@ -212,7 +235,9 @@ function setBlock(s, i) {
     <option value=""${!listed && !custom ? ' selected' : ''}>Choose a hero…</option>
     ${gens.map(g => `<optgroup label="Gen ${g}">${DATA.heroes.heroes.filter(h => h.gen === g).map(h => `<option value="${esc(h.name)}"${listed && listed.name === h.name ? ' selected' : ''}>${TROOP_ICON[h.troop]} ${esc(h.name)}</option>`).join('')}</optgroup>`).join('')}
     <option value="__other"${custom ? ' selected' : ''}>Other (not listed)</option></select>`;
-  return `<div class="set"><h3>${TROOP_ICON[s.troop]} ${setName(s, i)}</h3>
+  const mode = listed ? (s.statsMode || 'manual') : 'manual';
+  const stage = mode === 'calc' ? ` · ${s.stars}★ T${s.tier} L${v(s.level)}` : '';
+  return card('set:' + (s.id || i), `${TROOP_ICON[s.troop]} ${setName(s, i)} <span class="muted">${s.kind === 'main' ? 'Main' : 'Secondary'}${stage}</span>`, `
   <div class="row">
     <label class="f">🧙 Wearer ${heroSel}</label>
     <label class="f">Troop ${sel('', [['infantry', 'Infantry'], ['cavalry', 'Cavalry'], ['archer', 'Archer']], s.troop, a + ' data-sf="troop"')}</label>
@@ -220,13 +245,11 @@ function setBlock(s, i) {
   ${custom ? `<div class="row"><label class="f">Name<input type="text" ${a} data-sf="hero" value="${esc(s.hero)}" placeholder="Hero name"></label></div>` : ''}
   <div class="row">
     <label class="f">Set ${sel('', [['main', 'Main'], ['secondary', 'Secondary']], s.kind, a + ' data-sf="kind"')}</label>
-    <label class="f">Role ${sel('', [['tank', 'Tank'], ['damage', 'Damage']], s.role, a + ' data-sf="role"')}</label>
   </div>
   <label class="chk"><input type="checkbox" ${a} data-sf="arena"${s.arena ? ' checked' : ''}> 🏟️ Wearer fights in the arena</label>
   ${s.arena ? statsBlock(s, i, listed) : ''}
   <div class="pieces">${rows}</div>
-  <div class="btns" style="margin-top:.5rem"><button class="danger" data-act="delset" ${a}>🗑️ Remove set</button></div>
-  </div>`;
+  <div class="btns" style="margin-top:.5rem"><button class="danger" data-act="delset" ${a}>🗑️ Remove set</button></div>`, true, 'item');
 }
 
 function statsBlock(s, i, listed) {
@@ -250,25 +273,35 @@ function statsBlock(s, i, listed) {
       <label class="f">❤️ HP<input type="number" inputmode="numeric" ${a} data-tot="hp" value="${v(s.totals.hp)}"></label>
     </div>`;
   }
-  if (mode !== 'manual') {
-    const b = C.setBase(DATA, { ...s, statsMode: mode }, C.setGear(DATA, s));
-    h += b.error ? `<p class="muted err" id="sb${i}">⚠️ ${esc(b.error)}.</p>`
-      : `<p class="muted" id="sb${i}">Without gear: 🗡️ ${fmt(b.base.atk)} · 🛡️ ${fmt(b.base.def)} · ❤️ ${fmt(b.base.hp)}${mode === 'calc' ? ' (calculated; not for heroes with a widget)' : ''}</p>`;
-  }
+  const st = statsLine(s);
+  h += `<p class="${st.cls}" id="sb${i}">${st.html}</p>`;
   return h;
+}
+
+// Without/with gear stats and the arena role, for one set.
+function statsLine(s) {
+  const gear = C.setGear(DATA, s);
+  const b = C.setBase(DATA, s, gear);
+  if (b.error) return { cls: 'muted err', html: '⚠️ ' + esc(b.error) + '.' };
+  const role = C.roleOf(DATA, s) === 'tank' ? '🛡️ Tank' : '🗡️ Damage';
+  const line = o => `🗡️ ${fmt(o.atk)} · 🛡️ ${fmt(o.def)} · ❤️ ${fmt(o.hp)}`;
+  const withG = { atk: b.base.atk + gear.atk, def: b.base.def + gear.def, hp: b.base.hp + gear.hp };
+  const calc = C.findHero(DATA, s.hero) && s.statsMode === 'calc';
+  return { cls: 'muted', html: `Without gear: ${line(b.base)}<br>With gear: <b>${line(withG)}</b><br>Arena role: ${role} (from the hero's stats)${calc ? '<br>Calculated; not for heroes with a widget.' : ''}` };
 }
 
 function resultCard(p) {
   const r = result;
-  if (!r.ok) return `<section class="card"><h2>📋 Plan</h2><p class="err">⚠️ Can't optimise yet:</p><ul>${r.errors.map(e => `<li>${esc(e)}</li>`).join('')}</ul></section>`;
+  if (!r.ok) return `<div id="plan">${card('plan', '📋 Plan', `<p class="err">⚠️ Can't optimise yet:</p><ul>${r.errors.map(e => `<li>${esc(e)}</li>`).join('')}</ul>`, true)}</div>`;
   const sets = p.sets;
-  let h = `<section class="card" id="plan"><h2>📋 Plan</h2>
+  let h = `
   <p>✨ XP pool ${fmt(r.xpPool)} (spare + XP in pieces that can move) · <b>${fmt(r.xpLeft)} left</b> · 🔨 <b>${fmt(r.hammersLeft)} hammers left</b></p>`;
   // per set table
+  h += `<div class="grid">`;
   sets.forEach((s, i) => {
     const rows = r.pieces.filter(x => x.setIndex === i);
     if (!rows.length) return;
-    h += `<h3>${TROOP_ICON[s.troop]} ${setName(s, i)} <span class="tag">${s.kind}</span></h3><div class="scroll"><table>
+    h += `<div><h3>${TROOP_ICON[s.troop]} ${setName(s, i)} <span class="tag">${s.kind}</span></h3><div class="scroll"><table>
       <tr><th>Piece</th><th>Now</th><th>New</th><th>XP</th></tr>`;
     for (const x of rows) {
       const chg = x.to !== x.from || x.mTo !== x.mFrom;
@@ -280,9 +313,9 @@ function resultCard(p) {
         <td class="num ${x.xpDelta > 0 ? 'down' : x.xpDelta < 0 ? 'up' : ''}">${x.xpDelta ? (x.xpDelta > 0 ? '−' : '+') + fmt(Math.abs(x.xpDelta)) : '—'}</td></tr>`;
       if (x.why && (x.fixed || x.to === x.from)) h += `<tr><td colspan="4" class="muted">↳ ${esc(x.why)}</td></tr>`;
     }
-    h += `</table></div>`;
+    h += `</table></div></div>`;
   });
-  h += `<p class="muted">XP column: − spent on the piece, + freed by reforge.</p>`;
+  h += `</div><p class="muted">XP column: − spent on the piece, + freed by reforge.</p>`;
   // order
   const ref = r.pieces.filter(x => x.reforge);
   const lvl = r.pieces.filter(x => x.to > x.from || (x.reforge && x.to > 0));
@@ -296,12 +329,13 @@ function resultCard(p) {
   if (r.hammerNext) h += `<p>🔨 Next hammer step: ${pn(r.hammerNext)} M${r.hammerNext.from}→${r.hammerNext.from + 1}, costs ${r.hammerNext.cost}: <b>${r.hammerNext.missing} missing</b>. Save the rest until then.</p>`;
   else if (!r.hammerBuys.length) h += `<p class="muted">🔨 No piece can take hammers now (mythic, main set, +20 or more).</p>`;
   // stat changes
-  h += `<h3>📈 Changes</h3><div class="scroll"><table><tr><th>Arena</th><th>Atk</th><th>Def</th><th>HP</th></tr>`;
-  r.arena.forEach((a, i) => { if (a) h += `<tr><td>${setName(sets[i], i)}</td>${C.STATS.map(k => `<td class="num ${a[k].pct > 0.05 ? 'up' : a[k].pct < -0.05 ? 'down' : ''}">${sign(a[k].pct)}%</td>`).join('')}</tr>`; });
-  h += `</table></div>`;
+  const SI = { atk: '🗡️', def: '🛡️', hp: '❤️' };
+  h += `<h3>📈 Stats after the plan (with gear)</h3><div class="grid">`;
+  r.arena.forEach((a, i) => { if (a) h += `<div><b>${TROOP_ICON[sets[i].troop]} ${setName(sets[i], i)}</b>${C.STATS.map(k => `<div class="num">${SI[k]} ${fmt(a[k].from)} → <b>${fmt(a[k].to)}</b> <span class="${a[k].pct > 0.05 ? 'up' : a[k].pct < -0.05 ? 'down' : 'muted'}">${sign(a[k].pct)}%</span></div>`).join('')}</div>`; });
+  h += `</div>`;
   const ex = Object.entries(r.expedition);
   if (ex.length) {
-    h += `<div class="scroll"><table><tr><th>Expedition</th><th>Lethality</th><th>Health</th></tr>`;
+    h += `<h3>⚔️ Expedition change</h3><div class="scroll"><table><tr><th>Troop</th><th>Lethality</th><th>Health</th></tr>`;
     for (const [t, e] of ex) h += `<tr><td>${TROOP_ICON[t]} ${t}</td>${['leth', 'hp'].map(k => `<td class="num ${e[k] > 0.05 ? 'up' : e[k] < -0.05 ? 'down' : ''}">${sign(e[k], 2)} pts</td>`).join('')}</tr>`;
     h += `</table></div>`;
   }
@@ -318,9 +352,9 @@ function resultCard(p) {
   h += `<div class="btns" style="margin-top:.6rem"><button class="primary" data-act="apply">✅ Apply</button>
     <button data-act="cancel">✖️ Cancel</button>
     <button data-act="undo"${p.history.length ? '' : ' disabled'}>↩️ Undo last apply${p.history.length ? ' (' + p.history.length + ' saved)' : ''}</button></div>
-    <p class="muted">Cancel discards the plan and keeps your data as it was. Apply saves the new levels, mastery, leftover XP and hammers, and recalculated hero totals in this profile.</p>
-  <details><summary class="muted">🧾 Run log</summary><pre class="log">${esc(logLines.join('\n'))}</pre></details></section>`;
-  return h;
+    <p class="muted">Cancel discards the plan and keeps your data as it was. Apply saves the new levels, mastery, leftover XP and hammers (and your typed attack or totals, recalculated) in this profile.</p>
+  <details><summary class="muted">🧾 Run log</summary><pre class="log">${esc(logLines.join('\n'))}</pre></details>`;
+  return `<div id="plan">${card('plan', '📋 Plan', h, true)}</div>`;
 }
 
 // ---------- events ----------
@@ -360,7 +394,7 @@ document.addEventListener('input', e => {
     if (f === 'stars' && s.stars >= 5) s.tier = 0;
     result = null;
     if (f === 'hero') { save(); return; }
-    if (f === 'level' || f === 'attack') { save(); refreshStats(+el.dataset.set); return; }
+    if (f === 'attack') { save(); refreshStats(+el.dataset.set); return; }
     save(); render(); return;
   } else if (el.dataset.pf) {
     const pc = p.sets[+el.dataset.set].pieces[el.dataset.slot];
@@ -369,6 +403,7 @@ document.addEventListener('input', e => {
     else if (f === 'rarity') { pc.rarity = el.value; if (pc.rarity !== 'mythic') pc.mastery = 0; save(); render(); return; }
     else if (f === 'min' || f === 'max') pc[f] = num(el) == null ? null : Math.floor(num(el));
     else pc[f] = num(el) == null ? 0 : Math.floor(num(el));
+    if (f === 'level' || f === 'mastery') { save(); refreshStats(+el.dataset.set); return; }
   } else return;
   save();
 });
@@ -438,15 +473,14 @@ document.addEventListener('click', e => {
     note('Last apply undone.');
   }
   save(); render();
-  if (act === 'run') { const el = document.getElementById('plan'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }
+  if (act === 'run') { cardOpen.plan = true; const pd = document.querySelector('#plan details'); if (pd) pd.open = true; const el = document.getElementById('plan'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }
 });
 
 function refreshStats(i) {
   const s = active().sets[i], el = document.getElementById('sb' + i);
   if (!el) return;
-  const b = C.setBase(DATA, s, C.setGear(DATA, s));
-  el.className = 'muted' + (b.error ? ' err' : '');
-  el.textContent = b.error ? '⚠️ ' + b.error + '.' : `Without gear: 🗡️ ${fmt(b.base.atk)} · 🛡️ ${fmt(b.base.def)} · ❤️ ${fmt(b.base.hp)}` + (s.statsMode === 'calc' ? ' (calculated; not for heroes with a widget)' : '');
+  const st = statsLine(s);
+  el.className = st.cls; el.innerHTML = st.html;
 }
 
 function run() {

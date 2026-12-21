@@ -44,3 +44,11 @@
 ## 2026-12-21 — v2026-12-21.5
 
 - Default expedition values: archer lethality 0.8 → 0.73 and cavalry lethality 0.5 → 0.18, from Pingu #2116 bear damage shares (archers ~78%, cavalry ~19%) with the archers' total lethality (433%) taken for both (balanced stats, no typed numbers — Pedro's choice). Existing profiles change only with "Use default values".
+
+## 2026-12-21 — v2026-12-21.6
+
+- Collapsible cards in the KSDailyAgenda style (chevron summary, open state remembered in `ksgear.cards`); each gear set is its own collapsible card with a summary (hero, set type, stars/tier/level).
+- Wider layout (up to 1240 px): profile, account and expedition cards side by side; sets and plan tables in a responsive grid. Desktop form height 2,753 px for 5 sets (was one long column).
+- Each set shows stats without and with gear, and the arena role.
+- Role field removed: tank when the hero's max defence > attack, otherwise damage (typed totals for unlisted heroes).
+- Plan shows stats after the plan (with gear): now → after and %.
