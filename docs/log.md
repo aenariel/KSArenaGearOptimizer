@@ -56,3 +56,8 @@
 ## 2026-12-21 — v2026-12-21.7
 
 - Compact gear sets: each piece is one row (slot, rarity, level, mastery) plus a small line with Lock and Limits; wearer, troop and set type share one row; "fights in the arena" sits beside the stats mode. Desktop form height for 5 sets 2,753 → 2,114 px; set cards about 40% shorter.
+
+## 2026-12-21 — v2026-12-21.8
+
+- Howard's max stats fixed from the game: 1,361 / 2,220 / 26,640 (kingshotguide.com had Fahd's 2,220 / 2,157 / 12,942, which made him a damage hero). His 4★ T0 L66 Hero Stats with gear (1,139 / 1,819 / 22,476) fit the formula plus gear. He is a tank again.
+- Sets whose hero max stats come from a website (not checked in-game) show a warning with the values to compare against the hero's "At Max Level & Stars". Epic entries are flagged as error-prone.

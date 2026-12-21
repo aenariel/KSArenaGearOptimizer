@@ -81,7 +81,15 @@ test('hero stats from stars, tier and level match the screens (Dec 2026)', () =>
     ['Forrest', 5, 0, 1, { atk: 866, def: 1740, hp: 16964 }],
     ['Forrest', 5, 0, 65, { atk: 1058, def: 2124, hp: 20708 }],
   ];
+  const withGear = [ // in-game Hero Stats with gear on: only checked loosely (gear not modelled here)
+    ['Howard', 4, 0, 66, { atk: 1139, def: 1819, hp: 22476 }],
+  ];
   const none = { atk: 0, def: 0, hp: 0 };
+  for (const [hero, stars, tier, level, want] of withGear) {
+    const r = C.setBase(data, { hero, statsMode: 'calc', stars, tier, level }, none);
+    for (const k of C.STATS) assert.ok(r.base[k] < want[k] && r.base[k] > want[k] * 0.8, `${hero} ${k}: base ${Math.round(r.base[k])} vs ${want[k]} with gear`);
+    assert.strictEqual(C.roleOf(data, { hero, totals: {} }), 'tank');
+  }
   for (const [hero, stars, tier, level, want] of cases) {
     const r = C.setBase(data, { hero, statsMode: 'calc', stars, tier, level }, none);
     assert.ok(r.base, hero + ' ' + r.error);
