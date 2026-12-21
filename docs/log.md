@@ -28,3 +28,9 @@
 - Apply updates the current attack (Current attack mode) or the totals (Manual); Calculate needs nothing.
 - Tests: Eric 3★ T0 at levels 1 and 80, Marlin 3★ T2, Forrest 5★ at levels 1 and 65 all within 0.5%. 7 tests pass.
 - Not found on the web: gear stats below epic, widget stats per level, star/tier multipliers.
+
+## 2026-12-21 — v2026-12-21.3
+
+- New star/tier points from Promotion Previews (heroes identified by stat ratio): Hilde 3★ T3 (→ 3★ T4 0.4324), Jaeger 3★ T2, Sophia 4★ T1 (→ 4★ T2 0.5866), Amane 4★ T3 (0.6244 → 4★ T4 0.6621). Jaeger, Hilde and Sophia match the earlier values, so P does not depend on the hero or generation.
+- Tier steps are equal within a star except T1→T2, about 10% larger (3★: 0.0271, 0.0298, 0.0270, 0.0270; 4★: 0.0379, 0.0407, 0.0378, 0.0377).
+- 3★ T5 and 4★ T5 added as estimates (last tier + usual step), marked `estimated`; the page says so.

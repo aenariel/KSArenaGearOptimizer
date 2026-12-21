@@ -72,7 +72,8 @@
         f = (s.attack - gear.atk) / h.max.atk;
         if (f <= 0) return { error: 'current attack is lower than what the gear alone gives' };
       }
-      return { base: { atk: h.max.atk * f, def: h.max.def * f, hp: h.max.hp * f }, factor: f };
+      const est = mode === 'calc' && !!(data.heroProgression.P[s.stars + '-' + s.tier] || {}).estimated;
+      return { base: { atk: h.max.atk * f, def: h.max.def * f, hp: h.max.hp * f }, factor: f, estimated: est };
     }
     for (const k of STATS) if (!isNum(s.totals[k]) || s.totals[k] <= 0) return { error: `hero ${k.toUpperCase()} total is missing` };
     const base = {};

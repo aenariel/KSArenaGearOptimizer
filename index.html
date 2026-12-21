@@ -70,7 +70,7 @@ pre.log { font-size: 0.75rem; white-space: pre-wrap; color: var(--muted); margin
 <script src="core.js"></script>
 <script>
 'use strict';
-const VERSION = '2026-12-21.2';
+const VERSION = '2026-12-21.3';
 const STORE_KEY = 'ksgear.v1';
 const C = window.KSGearCore;
 const TROOP_ICON = { infantry: '🛡️', cavalry: '🐎', archer: '🏹' };
@@ -253,7 +253,7 @@ function statsBlock(s, i, listed) {
   if (mode !== 'manual') {
     const b = C.setBase(DATA, { ...s, statsMode: mode }, C.setGear(DATA, s));
     h += b.error ? `<p class="muted err" id="sb${i}">⚠️ ${esc(b.error)}.</p>`
-      : `<p class="muted" id="sb${i}">Without gear: 🗡️ ${fmt(b.base.atk)} · 🛡️ ${fmt(b.base.def)} · ❤️ ${fmt(b.base.hp)}${mode === 'calc' ? ' (calculated; not for heroes with a widget)' : ''}</p>`;
+      : `<p class="muted" id="sb${i}">Without gear: 🗡️ ${fmt(b.base.atk)} · 🛡️ ${fmt(b.base.def)} · ❤️ ${fmt(b.base.hp)}${mode === 'calc' ? (b.estimated ? ' (estimated stage, not yet seen in-game)' : ' (calculated; not for heroes with a widget)') : ''}</p>`;
   }
   return h;
 }
@@ -445,7 +445,7 @@ function refreshStats(i) {
   if (!el) return;
   const b = C.setBase(DATA, s, C.setGear(DATA, s));
   el.className = 'muted' + (b.error ? ' err' : '');
-  el.textContent = b.error ? '⚠️ ' + b.error + '.' : `Without gear: 🗡️ ${fmt(b.base.atk)} · 🛡️ ${fmt(b.base.def)} · ❤️ ${fmt(b.base.hp)}` + (s.statsMode === 'calc' ? ' (calculated; not for heroes with a widget)' : '');
+  el.textContent = b.error ? '⚠️ ' + b.error + '.' : `Without gear: 🗡️ ${fmt(b.base.atk)} · 🛡️ ${fmt(b.base.def)} · ❤️ ${fmt(b.base.hp)}` + (s.statsMode === 'calc' ? (b.estimated ? ' (estimated stage, not yet seen in-game)' : ' (calculated; not for heroes with a widget)') : '');
 }
 
 function run() {

@@ -96,7 +96,7 @@ test('current attack mode scales defence and HP; unknown stages are reported', (
   const none = { atk: 0, def: 0, hp: 0 };
   const r = C.setBase(data, { hero: 'Marlin', statsMode: 'attack', attack: 1966 }, none);
   assert.ok(Math.abs(r.base.hp - 12150) < 30);
-  const u = C.setBase(data, { hero: 'Eric', statsMode: 'calc', stars: 4, tier: 4, level: 80 }, none);
+  const u = C.setBase(data, { hero: 'Eric', statsMode: 'calc', stars: 2, tier: 0, level: 80 }, none);
   assert.ok(u.error && u.error.includes('not known'));
   const store = C.migrateStore({ profiles: [{ sets: [{ hero: 'X', totals: { atk: 1, def: 1, hp: 1 }, pieces: {} }] }] });
   assert.strictEqual(store.profiles[0].sets[0].statsMode, 'manual', 'old sets keep their totals');
