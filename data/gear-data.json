@@ -207,84 +207,102 @@
     }
   },
   "heroProgression": {
-    "note": "Hero conquest stats (no gear, no widget) = max x (P[stars-tier] + levelSlope x (level + levelOffset)). Same factor for attack, defence and health. P is the Promotion Preview value / max.",
+    "note": "Hero conquest stats (no gear, no widget) = max x (P(stars, tier) + levelSlope x (level + levelOffset)); same factor for attack, defence and health. P(s, t) = step1 x [stepsPerStar x (1 + (g^(s-1) - 1)/(g - 1)) + (t + (t >= 2 ? tier2Bump : 0)) x g^(s-1)], with g = stepGrowth. Fitted to Pedro's Promotion Previews (checks below), max error 0.23%; 5* L80 gives exactly 1 (the max).",
+    "step1": {
+      "value": 0.01352,
+      "source": "Fit to checks (Helga 1* step 0.01351)",
+      "date": "2026-12"
+    },
+    "stepGrowth": {
+      "value": 1.404,
+      "source": "Fit to checks (step grows x1.40 per star: 1* 0.0135, 2* 0.0189, 3* 0.0270, 4* 0.0378)",
+      "date": "2026-12"
+    },
+    "stepsPerStar": {
+      "value": 7,
+      "source": "Fit to checks (each star spans 7 steps of its size)",
+      "date": "2026-12"
+    },
+    "tier2Bump": {
+      "value": 0.1,
+      "source": "Tier 1 to 2 step is 10% larger (3* and 4* previews)",
+      "date": "2026-12"
+    },
+    "maxStars": {
+      "value": 5,
+      "source": "In-game",
+      "date": "2026-12"
+    },
     "levelSlope": {
-      "value": 0.00274,
-      "source": "In-game: Eric 3* T0 level 1 vs 80 (0.002737); Forrest 5* levels 1-65 (0.00270)",
+      "value": 0.0027397,
+      "source": "In-game: Eric 3* T0 L1 vs L80 (0.002737), Forrest 5* L1-65 (0.00270); 1/365 makes 5* L80 = max",
       "date": "2026-12"
     },
     "levelOffset": {
       "value": 4,
-      "source": "Fitted to Eric 3* T0 (levels 1, 80) and Marlin 3* T2 (level 80), error under 0.1%; origin unknown",
+      "source": "Fit to Eric and Marlin Hero Stats; origin unknown",
       "date": "2026-12"
     },
-    "P": {
+    "checks": {
+      "1-0": {
+        "value": 0.0946,
+        "source": "Promotion Preview, Helga 1* T0"
+      },
+      "1-1": {
+        "value": 0.1081,
+        "source": "Promotion Preview (+next tier), Helga 1* T0"
+      },
+      "2-0": {
+        "value": 0.1892,
+        "source": "Promotion Preview, Saul 2* T0"
+      },
+      "2-1": {
+        "value": 0.2081,
+        "source": "Promotion Preview (+next tier), Saul 2* T0"
+      },
       "3-0": {
         "value": 0.3215,
-        "source": "Promotion Preview, Rosa and Zoe 3* T0",
-        "date": "2026-12"
+        "source": "Promotion Preview, Rosa and Zoe 3* T0"
       },
       "3-1": {
         "value": 0.3486,
-        "source": "Promotion Preview (+next tier), Rosa and Zoe 3* T0",
-        "date": "2026-12"
+        "source": "Promotion Preview (+next tier), Rosa and Zoe 3* T0"
       },
       "3-2": {
         "value": 0.3784,
-        "source": "Promotion Preview, Marlin 3* T2; Jaeger 3* T2 matches (0.3784)",
-        "date": "2026-12"
+        "source": "Promotion Preview, Marlin 3* T2; Jaeger 3* T2 matches (0.3784)"
       },
       "3-3": {
         "value": 0.4054,
-        "source": "Promotion Preview (+next tier), Marlin 3* T2; Hilde 3* T3 matches (0.4054)",
-        "date": "2026-12"
+        "source": "Promotion Preview (+next tier), Marlin 3* T2; Hilde 3* T3 matches (0.4054)"
       },
       "3-4": {
         "value": 0.4324,
-        "source": "Promotion Preview (+next tier), Hilde 3* T3",
-        "date": "2026-12"
-      },
-      "3-5": {
-        "value": 0.4594,
-        "estimated": true,
-        "source": "Estimated: 3* T4 + the usual 3* tier step (0.0270); not seen in-game",
-        "date": "2026-12"
+        "source": "Promotion Preview (+next tier), Hilde 3* T3"
       },
       "4-0": {
         "value": 0.508,
-        "source": "Promotion Preview, Rosa and Zoe 4* T0",
-        "date": "2026-12"
+        "source": "Promotion Preview, Rosa and Zoe 4* T0"
       },
       "4-1": {
         "value": 0.5459,
-        "source": "Promotion Preview (+next tier), Rosa and Zoe 4* T0; Sophia 4* T1 matches (0.5461)",
-        "date": "2026-12"
+        "source": "Promotion Preview (+next tier), Rosa and Zoe 4* T0; Sophia 4* T1 matches (0.5461)"
       },
       "4-2": {
         "value": 0.5866,
-        "source": "Promotion Preview (+next tier), Sophia 4* T1",
-        "date": "2026-12"
+        "source": "Promotion Preview (+next tier), Sophia 4* T1"
       },
       "4-3": {
         "value": 0.6244,
-        "source": "Promotion Preview, Amane 4* T3 (identified by stat ratio)",
-        "date": "2026-12"
+        "source": "Promotion Preview, Yeonwoo 4* T3"
       },
       "4-4": {
         "value": 0.6621,
-        "source": "Promotion Preview (+next tier), Amane 4* T3",
-        "date": "2026-12"
-      },
-      "4-5": {
-        "value": 0.6998,
-        "estimated": true,
-        "source": "Estimated: 4* T4 + the usual 4* tier step (0.0377); not seen in-game",
-        "date": "2026-12"
+        "source": "Promotion Preview (+next tier), Yeonwoo 4* T3"
       },
       "5-0": {
         "value": 0.7698,
-        "source": "Derived from Forrest 5* Hero Stats at levels 1-65 (one hero)",
-        "date": "2026-12"
+        "source": "Derived from Forrest 5* Hero Stats at levels 1-65 (one hero)"
       }
     }
   }

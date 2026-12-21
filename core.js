@@ -51,11 +51,20 @@
     return ((data.heroes && data.heroes.heroes) || []).find(h => h.name === name) || null;
   }
   // Factor of max stats for stars/tier/level, or null when the star/tier point is unknown.
+  // Star/tier part of the factor (see heroProgression.note in the data file).
+  function starTierFactor(data, stars, tier) {
+    const hp = data.heroProgression, g = hp.stepGrowth.value;
+    const maxTier = stars >= hp.maxStars.value ? 0 : 5;
+    if (!Number.isInteger(stars) || stars < 1 || stars > hp.maxStars.value || !Number.isInteger(tier) || tier < 0 || tier > maxTier) return null;
+    const grow = Math.pow(g, stars - 1);
+    const base = hp.stepsPerStar.value * (1 + (grow - 1) / (g - 1));
+    return hp.step1.value * (base + (tier + (tier >= 2 ? hp.tier2Bump.value : 0)) * grow);
+  }
   function progressionFactor(data, stars, tier, level) {
     const hp = data.heroProgression;
-    const P = hp.P[stars + '-' + tier];
-    if (!P || !Number.isInteger(level) || level < 1) return null;
-    return P.value + hp.levelSlope.value * (level + hp.levelOffset.value);
+    const P = starTierFactor(data, stars, tier);
+    if (P == null || !Number.isInteger(level) || level < 1 || level > 80) return null;
+    return P + hp.levelSlope.value * (level + hp.levelOffset.value);
   }
   // Hero conquest stats without gear for one set, by its stats mode. Returns { base } or { error }.
   function setBase(data, s, gear) {
@@ -66,14 +75,13 @@
       let f;
       if (mode === 'calc') {
         f = progressionFactor(data, s.stars, s.tier, s.level);
-        if (f == null) return { error: `stats for ${s.stars}★ tier ${s.tier} are not known yet: use Current attack, or send a Promotion Preview of that stage` };
+        if (f == null) return { error: 'check stars (1–5), tier (0–5; 5★ has only tier 0) and level (1–80)' };
       } else {
         if (!isNum(s.attack) || s.attack <= 0) return { error: 'current attack is missing' };
         f = (s.attack - gear.atk) / h.max.atk;
         if (f <= 0) return { error: 'current attack is lower than what the gear alone gives' };
       }
-      const est = mode === 'calc' && !!(data.heroProgression.P[s.stars + '-' + s.tier] || {}).estimated;
-      return { base: { atk: h.max.atk * f, def: h.max.def * f, hp: h.max.hp * f }, factor: f, estimated: est };
+      return { base: { atk: h.max.atk * f, def: h.max.def * f, hp: h.max.hp * f }, factor: f };
     }
     for (const k of STATS) if (!isNum(s.totals[k]) || s.totals[k] <= 0) return { error: `hero ${k.toUpperCase()} total is missing` };
     const base = {};
@@ -360,5 +368,5 @@
   }
 
   return { TROOPS, SLOTS, STATS, SCHEMA, xpStep, xpCum, hammerStep, pieceConquest, pieceExpedition,
-    newProfile, newSet, emptyPiece, migrateStore, findHero, progressionFactor, setBase, setGear, validate, optimise, applyPlan, undoApply, setLabel };
+    newProfile, newSet, emptyPiece, migrateStore, findHero, starTierFactor, progressionFactor, setBase, setGear, validate, optimise, applyPlan, undoApply, setLabel };
 });

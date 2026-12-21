@@ -112,11 +112,11 @@
    "gen": 1,
    "rarity": "epic",
    "max": {
-    "atk": 2157,
-    "def": 2220,
-    "hp": 13320
+    "atk": 2304,
+    "def": 2073,
+    "hp": 12438
    },
-   "source": "kingshotguide.com hero page",
+   "source": "kingshotguide.com lists these under Yeonwoo (names swapped there); not checked in-game",
    "date": "2026-12"
   },
   {
@@ -151,11 +151,11 @@
    "gen": 1,
    "rarity": "epic",
    "max": {
-    "atk": 2304,
-    "def": 2073,
-    "hp": 12438
+    "atk": 2157,
+    "def": 2220,
+    "hp": 13320
    },
-   "source": "kingshotguide.com hero page",
+   "source": "kingshotguide.com lists these under Amane; Pedro's Yeonwoo 4* T3 preview matches them (Dec 2026)",
    "date": "2026-12"
   },
   {

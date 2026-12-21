@@ -96,8 +96,18 @@ test('current attack mode scales defence and HP; unknown stages are reported', (
   const none = { atk: 0, def: 0, hp: 0 };
   const r = C.setBase(data, { hero: 'Marlin', statsMode: 'attack', attack: 1966 }, none);
   assert.ok(Math.abs(r.base.hp - 12150) < 30);
-  const u = C.setBase(data, { hero: 'Eric', statsMode: 'calc', stars: 2, tier: 0, level: 80 }, none);
-  assert.ok(u.error && u.error.includes('not known'));
+  const u = C.setBase(data, { hero: 'Eric', statsMode: 'calc', stars: 5, tier: 2, level: 80 }, none);
+  assert.ok(u.error, '5 stars has only tier 0');
   const store = C.migrateStore({ profiles: [{ sets: [{ hero: 'X', totals: { atk: 1, def: 1, hp: 1 }, pieces: {} }] }] });
   assert.strictEqual(store.profiles[0].sets[0].statsMode, 'manual', 'old sets keep their totals');
+});
+
+test('star/tier formula matches every Promotion Preview within 0.3%', () => {
+  for (const [k, c] of Object.entries(data.heroProgression.checks)) {
+    const [s, t] = k.split('-').map(Number);
+    const p = C.starTierFactor(data, s, t);
+    assert.ok(Math.abs(p / c.value - 1) < 0.003, `${k}: ${p.toFixed(4)} vs ${c.value}`);
+  }
+  const top = C.progressionFactor(data, 5, 0, 80);
+  assert.ok(Math.abs(top - 1) < 0.003, '5 stars level 80 = max');
 });

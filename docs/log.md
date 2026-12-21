@@ -34,3 +34,9 @@
 - New star/tier points from Promotion Previews (heroes identified by stat ratio): Hilde 3★ T3 (→ 3★ T4 0.4324), Jaeger 3★ T2, Sophia 4★ T1 (→ 4★ T2 0.5866), Amane 4★ T3 (0.6244 → 4★ T4 0.6621). Jaeger, Hilde and Sophia match the earlier values, so P does not depend on the hero or generation.
 - Tier steps are equal within a star except T1→T2, about 10% larger (3★: 0.0271, 0.0298, 0.0270, 0.0270; 4★: 0.0379, 0.0407, 0.0378, 0.0377).
 - 3★ T5 and 4★ T5 added as estimates (last tier + usual step), marked `estimated`; the page says so.
+
+## 2026-12-21 — v2026-12-21.4
+
+- Star/tier table replaced by a formula (Pedro: no per-account reference values). P(s, t) = step1 × [7 × (1 + (g^(s−1) − 1)/(g − 1)) + (t + 0.1 if t ≥ 2) × g^(s−1)], step1 0.01352, g 1.404; plus (level + 4)/365. Fitted to 15 preview points from 1★ to 5★ (Helga 1★, Saul 2★, Rosa/Zoe/Marlin/Jaeger/Hilde 3★, Rosa/Zoe/Sophia/Yeonwoo 4★, Forrest 5★): max error 0.23%; 5★ L80 = max. Checks kept in `gear-data.json` and tested.
+- Yeonwoo/Amane stats were swapped on kingshotguide.com; Yeonwoo fixed from Pedro's preview, Amane unverified.
+- 5★ has only tier 0 in the selector.
