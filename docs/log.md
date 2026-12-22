@@ -72,3 +72,11 @@
 - XP counted in steps of 10, as the game's materials give: a piece at level L holds ceil10(cumulative cost) (in-game: cavalry chest +26 shows 5/140, 1,885 needed, 1,890 held). Pool, level costs and plan deltas use the held XP, so every cost is a multiple of 10; total 0→+100 unchanged (73,320).
 - Test added for that chest: 228 defence, 1,140 HP, +24.10% cavalry health at +26, M0.
 - Widgets left for a future version (Pedro): Jabel's Banner of Faith Lv1 gives +60 / +60 / +600 (2.70% of her max stats), which explained most of her mismatch.
+
+## 2026-12-22 — v2026-12-22.1
+
+- Red (Legendary) gear: rarity "Red", levels +1 to +100, mastery 10–20. Conquest = base x (3 + 0.03R) x (1 + 0.1M); expedition = (50 + 0.5R) x (1 + 0.1M). Matches the #1130 archer helm +20 M11 (1,377 / 4,252 / 126.00%).
+- Optimiser: red pieces are never lowered (XP not refundable, community), stop one level below the next milestone, and the plan lists the Mithril, mythic gear and mastery it needs. Mastery 11+ also costs mythic gear: new profile field "Spare mythic gear" (shown when the account has red pieces); steps without enough are skipped and reported.
+- XP (501,050 for +1 to +100), milestone and mastery-gear costs from kingshotoptimizer.com, not checked in-game.
+- Archer bases refined: attack 182 → 182.2, HP 562 → 562.5.
+- Not included: the ascension itself and the hero imbuement bonuses at +40 and +80 (the page warns).

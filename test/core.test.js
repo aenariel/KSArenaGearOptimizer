@@ -127,3 +127,38 @@ test('star/tier formula matches every Promotion Preview within 0.3%', () => {
   const top = C.progressionFactor(data, 5, 0, 80);
   assert.ok(Math.abs(top - 1) < 0.003, '5 stars level 80 = max');
 });
+
+test('red gear: stats match the #1130 archer helm +20 M11', () => {
+  const c = C.pieceConquest(data, 'archer', 'helm', 'red', 20, 11);
+  assert.strictEqual(Math.floor(c.atk), 1377); assert.strictEqual(Math.floor(c.hp), 4252);
+  assert.strictEqual(+C.pieceExpedition(data, 'helm', 'red', 20, 11).toFixed(2), 126);
+  for (const [R, xp] of Object.entries(data.red.xpTable.checks)) assert.strictEqual(C.xpCum(data, +R, 'red'), xp);
+  // Published community totals between milestones (0->100 mythic is 73,320).
+  for (const [R, tot] of [[5, 83620], [35, 182970], [55, 272070], [75, 386170], [95, 537770]]) assert.strictEqual(73320 + C.xpCum(data, R, 'red'), tot);
+});
+
+test('red gear: never lowered, stops below the milestone, mastery 11+ needs mythic gear', () => {
+  const p = sample();
+  p.xp = 1000000; p.hammers = 130;
+  p.sets[0].pieces.helm = { rarity: 'red', level: 20, mastery: 11, lock: false, min: null, max: null };
+  delete p.mythicGear;
+  C.migrateStore({ profiles: [p] });
+  assert.strictEqual(p.mythicGear, 0);
+  let r = C.optimise(data, p);
+  assert.ok(r.ok, JSON.stringify(r.errors));
+  let helm = r.pieces.find(x => x.setIndex === 0 && x.slot === 'helm');
+  assert.strictEqual(helm.to, 39); assert.strictEqual(helm.xpDelta, 74100); assert.strictEqual(helm.mTo, 11);
+  assert.strictEqual(r.gearBlocked.missing, 2);
+  assert.ok(r.hammerBuys.length > 0); // other pieces are not held back
+  assert.deepStrictEqual(r.redGates[0].gate, { level: 40, mithril: 20, gear: 5, mastery: 12 });
+  p.mythicGear = 2;
+  p.xp = 0;
+  r = C.optimise(data, p);
+  helm = r.pieces.find(x => x.setIndex === 0 && x.slot === 'helm');
+  assert.ok(helm.to >= 20);
+  const q = C.applyPlan(data, p, r, 'now');
+  assert.strictEqual(q.mythicGear, 2 - r.hammerBuys.reduce((t, b) => t + b.gear, 0));
+  assert.strictEqual(C.undoApply(q).mythicGear, 2);
+  p.sets[0].pieces.helm.mastery = 9;
+  assert.ok(C.optimise(data, p).errors.some(e => /red mastery/.test(e)));
+});

@@ -48,7 +48,7 @@ button.primary { background: var(--accent); color: var(--accent-ink); border-col
 button.danger { color: var(--bad); }
 button:disabled { opacity: 0.5; cursor: default; }
 .piece { border-top: 1px solid var(--line); padding: 0.45rem 0 0.2rem 0.55rem; border-left: 5px solid var(--rar, var(--line)); margin-top: 0.2rem; }
-.r-mythic { --rar: #d4a017; } .r-epic { --rar: #9b59d0; } .r-none { --rar: #8c8c8c; }
+.r-red { --rar: #cf3f36; } .r-mythic { --rar: #d4a017; } .r-epic { --rar: #9b59d0; } .r-none { --rar: #8c8c8c; }
 .dot { display: inline-block; width: 0.8em; height: 0.8em; border-radius: 50%; background: var(--rar); vertical-align: -0.05em; margin-right: 0.25em; border: 1px solid rgba(0,0,0,0.25); }
 .piece .row { margin-bottom: 0.2rem; gap: 0.35rem; }
 .piece .slot { font-weight: 600; flex: 1 0 5.4rem; align-self: center; white-space: nowrap; }
@@ -87,12 +87,13 @@ pre.log { font-size: 0.75rem; white-space: pre-wrap; color: var(--muted); margin
 <script src="core.js"></script>
 <script>
 'use strict';
-const VERSION = '2026-12-21.10';
+const VERSION = '2026-12-22.1';
 const STORE_KEY = 'ksgear.v1';
 const C = window.KSGearCore;
 const TROOP_ICON = { infantry: '🛡️', cavalry: '🐎', archer: '🏹' };
 const SLOT_ICON = { helm: '⛑️', gloves: '🧤', chest: '🦺', boots: '🥾' };
 const SLOT_NAME = { helm: 'Helm', gloves: 'Gloves', chest: 'Chest', boots: 'Boots' };
+const hasMastery = r => r === 'mythic' || r === 'red';
 let DATA = null, store = null, result = null, logLines = [], pending = null;
 
 // ---------- storage ----------
@@ -177,6 +178,7 @@ function profileCard(p) {
   </div>`, true);
 }
 
+const hasRed = p => p.sets.some(s => C.SLOTS.some(sl => s.pieces[sl].rarity === 'red'));
 function accountCard(p) {
   return card('account', '🏰 Account', `
   <div class="row">
@@ -186,6 +188,7 @@ function accountCard(p) {
   <div class="row">
     <label class="f">✨ Spare XP (total points)<input type="number" inputmode="numeric" min="0" data-k="xp" data-num="int" value="${v(p.xp)}"></label>
     <label class="f">🔨 Hammers<input type="number" inputmode="numeric" min="0" data-k="hammers" data-num="int" value="${v(p.hammers)}"></label>
+    ${hasRed(p) ? `<label class="f">🟡 Spare mythic gear (for mastery 11+)<input type="number" inputmode="numeric" min="0" data-k="mythicGear" data-num="int" value="${v(p.mythicGear)}"></label>` : ''}
   </div>
   <label class="chk"><input type="checkbox" data-k="leadsRallies"${p.leadsRallies ? ' checked' : ''}> 🐻 This account starts bear rallies (keeps main helm/boots XP, hammers to helm/boots first)</label>`, true);
 }
@@ -218,18 +221,18 @@ function setBlock(s, i) {
   for (const sl of C.SLOTS) {
     const pc = s.pieces[sl];
     const pa = `data-set="${i}" data-slot="${sl}"`;
-    const off = pc.rarity === 'none' ? ' disabled' : '';
+    const [l0, l1] = C.levelRange(DATA, pc.rarity), [m0, m1] = C.masteryRange(DATA, pc.rarity);
     rows += `<div class="piece r-${pc.rarity}"><div class="row">
         <span class="slot">${SLOT_ICON[sl]} ${SLOT_NAME[sl]}</span>
-        <label class="f fr"><span><span class="dot"></span>Rarity</span> ${sel('', [['mythic', 'Mythic'], ['epic', 'Epic'], ['none', 'None']], pc.rarity, pa + ' data-pf="rarity"')}</label>
-        ${pc.rarity === 'none' ? '' : `<label class="f fn">Level<input type="number" inputmode="numeric" min="0" max="100" ${pa} data-pf="level" data-num="int" value="${pc.level}"></label>
-        ${pc.rarity === 'mythic' ? `<label class="f fn">Mastery<input type="number" inputmode="numeric" min="0" max="10" ${pa} data-pf="mastery" data-num="int" value="${pc.mastery}"></label>` : ''}
+        <label class="f fr"><span><span class="dot"></span>Rarity</span> ${sel('', [['red', 'Red'], ['mythic', 'Mythic'], ['epic', 'Epic'], ['none', 'None']], pc.rarity, pa + ' data-pf="rarity"')}</label>
+        ${pc.rarity === 'none' ? '' : `<label class="f fn">Level<input type="number" inputmode="numeric" min="${l0}" max="${l1}" ${pa} data-pf="level" data-num="int" value="${pc.level}"></label>
+        ${hasMastery(pc.rarity) ? `<label class="f fn">Mastery<input type="number" inputmode="numeric" min="${m0}" max="${m1}" ${pa} data-pf="mastery" data-num="int" value="${pc.mastery}"></label>` : ''}
 `}
       </div>${pc.rarity === 'none' ? '' : `<div class="sub">
       <label class="chk muted" title="Keep this piece as it is"><input type="checkbox" ${pa} data-pf="lock"${pc.lock ? ' checked' : ''}> 🔒 Lock</label>
       <details class="lim"${pc.min != null || pc.max != null ? ' open' : ''}><summary>↕️ Limits</summary><div class="row">
-        <label class="f">Min level<input type="number" inputmode="numeric" min="0" max="100" ${pa} data-pf="min" data-num="intnull" value="${v(pc.min)}"></label>
-        <label class="f">Max level<input type="number" inputmode="numeric" min="0" max="100" ${pa} data-pf="max" data-num="intnull" value="${v(pc.max)}"></label>
+        <label class="f">Min level<input type="number" inputmode="numeric" min="${l0}" max="${l1}" ${pa} data-pf="min" data-num="intnull" value="${v(pc.min)}"></label>
+        <label class="f">Max level<input type="number" inputmode="numeric" min="${l0}" max="${l1}" ${pa} data-pf="max" data-num="intnull" value="${v(pc.max)}"></label>
       </div></details></div>`}</div>`;
   }
   const listed = C.findHero(DATA, s.hero);
@@ -281,6 +284,9 @@ function statsBlock(s, i, listed) {
   return h;
 }
 
+// Red imbuements at +40 and +80 raise the wearer's own stats; how they combine is unknown, so they are not counted.
+const IMBUE_NOTE = "Red imbuement bonuses to the hero's own stats (+40 and +80) are not counted: how they add up in the game is unknown.";
+const hasHeroImbuement = sets => sets.some(s => C.SLOTS.some(sl => s.pieces[sl].rarity === 'red' && s.pieces[sl].level >= DATA.red.heroImbuementLevels[0]));
 // Without/with gear stats and the arena role, for one set.
 function statsLine(s) {
   const gear = C.setGear(DATA, s);
@@ -292,7 +298,7 @@ function statsLine(s) {
   const calc = C.findHero(DATA, s.hero) && s.statsMode === 'calc';
   const hero = C.findHero(DATA, s.hero);
   const unchecked = hero && hero.unverified && s.statsMode !== 'manual';
-  return { cls: 'muted', html: `Without gear: ${line(b.base)}<br>With gear: <b>${line(withG)}</b><br>Arena role: ${role} (from the hero's stats)${calc ? '<br>Calculated; not for heroes with a widget.' : ''}${unchecked ? `<br>⚠️ Max stats from a website, not checked in-game (${fmt(hero.max.atk)} / ${fmt(hero.max.def)} / ${fmt(hero.max.hp)}): compare with the hero's "At Max Level &amp; Stars".` : ''}` };
+  return { cls: 'muted', html: `Without gear: ${line(b.base)}<br>With gear: <b>${line(withG)}</b><br>Arena role: ${role} (from the hero's stats)${calc ? '<br>Calculated; not for heroes with a widget.' : ''}${unchecked ? `<br>⚠️ Max stats from a website, not checked in-game (${fmt(hero.max.atk)} / ${fmt(hero.max.def)} / ${fmt(hero.max.hp)}): compare with the hero's "At Max Level &amp; Stars".` : ''}${hasHeroImbuement([s]) ? '<br>⚠️ ' + IMBUE_NOTE : ''}` };
 }
 
 function resultCard(p) {
@@ -310,9 +316,9 @@ function resultCard(p) {
       <tr><th>Piece</th><th>Now</th><th>New</th><th>XP</th></tr>`;
     for (const x of rows) {
       const chg = x.to !== x.from || x.mTo !== x.mFrom;
-      const mNow = x.rarity === 'mythic' ? ` M${x.mFrom}` : '';
-      const mNew = x.rarity === 'mythic' ? ` M${x.mTo}` : '';
-      h += `<tr class="${chg ? 'chg' : ''}"><td>${SLOT_ICON[x.slot]} ${SLOT_NAME[x.slot]}${x.rarity === 'epic' ? ' <span class="tag">epic</span>' : ''}</td>
+      const mNow = hasMastery(x.rarity) ? ` M${x.mFrom}` : '';
+      const mNew = hasMastery(x.rarity) ? ` M${x.mTo}` : '';
+      h += `<tr class="${chg ? 'chg' : ''}"><td>${SLOT_ICON[x.slot]} ${SLOT_NAME[x.slot]}${x.rarity === 'epic' ? ' <span class="tag">epic</span>' : x.rarity === 'red' ? ' <span class="tag">red</span>' : ''}</td>
         <td class="num">+${x.from}${mNow}</td>
         <td class="num"><b>+${x.to}${mNew}</b>${x.reforge ? ' <span class="tag">↺ reforge</span>' : ''}</td>
         <td class="num ${x.xpDelta > 0 ? 'down' : x.xpDelta < 0 ? 'up' : ''}">${x.xpDelta ? (x.xpDelta > 0 ? '−' : '+') + fmt(Math.abs(x.xpDelta)) : '—'}</td></tr>`;
@@ -328,11 +334,13 @@ function resultCard(p) {
   h += `<h3>🧭 Order</h3><ol>`;
   if (ref.length) h += `<li>↺ Reforge (free once per piece per day): ${ref.map(x => `${pn(x)} +${x.from} → 0`).join('; ')}.</li>`;
   if (lvl.length) h += `<li>✨ Level up: ${lvl.map(x => `${pn(x)} → +${x.to}`).join('; ')}.</li>`;
-  if (r.hammerBuys.length) h += `<li>🔨 Hammers, in this order: ${r.hammerBuys.map(b => `${pn(b)} M${b.from}→${b.to} (${b.cost})`).join('; ')}.</li>`;
+  if (r.hammerBuys.length) h += `<li>🔨 Hammers, in this order: ${r.hammerBuys.map(b => `${pn(b)} M${b.from}→${b.to} (${b.cost}${b.gear ? ` + ${b.gear} mythic gear` : ''})`).join('; ')}.</li>`;
   h += `</ol>`;
   if (!ref.length && !lvl.length && !r.hammerBuys.length) h += `<p class="muted">Nothing to change.</p>`;
   if (r.hammerNext) h += `<p>🔨 Next hammer step: ${pn(r.hammerNext)} M${r.hammerNext.from}→${r.hammerNext.from + 1}, costs ${r.hammerNext.cost}: <b>${r.hammerNext.missing} missing</b>. Save the rest until then.</p>`;
-  else if (!r.hammerBuys.length) h += `<p class="muted">🔨 No piece can take hammers now (mythic, main set, +20 or more).</p>`;
+  else if (!r.hammerBuys.length && !r.gearBlocked) h += `<p class="muted">🔨 No piece can take hammers now (main set; mythic at +20 or more, or red).</p>`;
+  if (r.gearBlocked) h += `<p>🟡 Skipped: ${pn(r.gearBlocked)} M${r.gearBlocked.from}→${r.gearBlocked.from + 1} needs ${r.gearBlocked.gear} mythic gear and ${r.gearBlocked.cost} hammers: <b>${r.gearBlocked.missing} gear missing</b>.</p>`;
+  if (r.redGates.length) h += `<h3>🔴 Red gear</h3><p class="muted">XP put into red pieces can't be taken back. The plan stops below each milestone, which needs materials.</p><ul>${r.redGates.map(g => `<li>${pn(g)} +${g.to}: ${g.gate ? `milestone +${g.gate.level} needs ${g.gate.mithril} Mithril, ${g.gate.gear} mythic gear and mastery ${g.gate.mastery}${g.mTo < g.gate.mastery ? ` (now M${g.mTo})` : ''}` : 'at the maximum'}.</li>`).join('')}</ul>`;
   // stat changes
   const SI = { atk: '🗡️', def: '🛡️', hp: '❤️' };
   h += `<h3>📈 Stats after the plan (with gear)</h3><div class="grid">`;
@@ -351,13 +359,15 @@ function resultCard(p) {
   // assumptions
   const asum = [];
   if (r.pieces.some(x => x.rarity === 'epic')) asum.push('Epic pieces = 0.6 × mythic. Seen in-game only on the epic archer helm; the other slots and the epic expedition gain per level are derived.');
+  if (r.redGates.length) asum.push('Red gear: stats checked in-game on one archer helm (+20, M11); XP, Mithril and mythic gear costs come from community tables, not checked in-game.');
+  if (hasHeroImbuement(sets)) asum.push(IMBUE_NOTE);
   if (p.ratesNote) asum.push(p.ratesNote);
   if (p.history.length) asum.push('Hero totals after an Apply are calculated, not read from the game: correct them when other upgrades change your heroes.');
   if (asum.length) h += `<h3>📝 Assumptions</h3><ul>${asum.map(a => `<li>${esc(a)}</li>`).join('')}</ul>`;
   h += `<div class="btns" style="margin-top:.6rem"><button class="primary" data-act="apply">✅ Apply</button>
     <button data-act="cancel">✖️ Cancel</button>
     <button data-act="undo"${p.history.length ? '' : ' disabled'}>↩️ Undo last apply${p.history.length ? ' (' + p.history.length + ' saved)' : ''}</button></div>
-    <p class="muted">Cancel discards the plan and keeps your data as it was. Apply saves the new levels, mastery, leftover XP and hammers (and your typed attack or totals, recalculated) in this profile.</p>
+    <p class="muted">Cancel discards the plan and keeps your data as it was. Apply saves the new levels, mastery, leftover XP, hammers and mythic gear (and your typed attack or totals, recalculated) in this profile.</p>
   <details><summary class="muted">🧾 Run log</summary><pre class="log">${esc(logLines.join('\n'))}</pre></details>`;
   return `<div id="plan">${card('plan', '📋 Plan', h, true)}</div>`;
 }
@@ -405,7 +415,12 @@ document.addEventListener('input', e => {
     const pc = p.sets[+el.dataset.set].pieces[el.dataset.slot];
     const f = el.dataset.pf;
     if (f === 'lock') pc.lock = el.checked;
-    else if (f === 'rarity') { pc.rarity = el.value; if (pc.rarity !== 'mythic') pc.mastery = 0; save(); render(); return; }
+    else if (f === 'rarity') {
+      // Red levels count from the ascension: +100 mythic becomes a low red level, and back.
+      const was = pc.rarity; pc.rarity = el.value;
+      if (pc.rarity === 'red') pc.level = C.levelRange(DATA, 'red')[0]; else if (was === 'red') pc.level = DATA.maxLevel.value;
+      const [m0, m1] = C.masteryRange(DATA, pc.rarity);
+      pc.mastery = Math.min(m1, Math.max(m0, pc.mastery)); result = null; save(); render(); return; }
     else if (f === 'min' || f === 'max') pc[f] = num(el) == null ? null : Math.floor(num(el));
     else pc[f] = num(el) == null ? 0 : Math.floor(num(el));
     if (f === 'level' || f === 'mastery') { save(); refreshStats(+el.dataset.set); return; }

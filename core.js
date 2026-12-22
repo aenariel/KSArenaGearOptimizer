@@ -11,22 +11,33 @@
   const STATS = ['atk', 'def', 'hp'];
   const SCHEMA = 1;
   const MAX_GREEDY_STEPS = 2000; // 20 pieces x 100 levels
-  const MAX_HAMMER_STEPS = 220;  // 20 pieces x 10 mastery levels, with margin
+  const MAX_HAMMER_STEPS = 440;  // 20 pieces x 20 mastery levels, with margin
 
   // ---------- costs ----------
-  function xpStep(data, L) {
-    for (const s of data.xpTable.segments) if (L >= s.from && L <= s.to) return s.a + s.b * (L - s.from);
+  // Red pieces have their own table: +R counts from the ascension, and milestone levels cost no XP.
+  function xpStep(data, L, rarity) {
+    const table = rarity === 'red' ? data.red.xpTable : data.xpTable;
+    for (const s of table.segments) if (L >= s.from && L <= s.to) return s.a + s.b * (L - s.from);
     return Infinity;
   }
-  function xpCum(data, L) {
+  function xpCum(data, L, rarity) {
     let t = 0;
-    for (let i = 0; i < L; i++) t += xpStep(data, i);
+    for (let i = levelRange(data, rarity)[0]; i < L; i++) t += xpStep(data, i, rarity);
     return t;
   }
   // XP a piece holds at level L. Materials give multiples of 10, so when the cumulative cost ends in 5
   // the piece keeps 5 extra XP in its bar (in-game: chest +26 shows 5/140). Reforge returns all of it.
-  function xpHeld(data, L) { return Math.ceil(xpCum(data, L) / 10) * 10; }
+  function xpHeld(data, L, rarity) { return Math.ceil(xpCum(data, L, rarity) / 10) * 10; }
   function hammerStep(data, M) { return data.hammerCost.perStep * (M + 1); }
+  // Mythic gear pieces also spent on mastery M -> M+1 (only above mastery 10, red pieces).
+  function gearStep(data, M) { return Math.max(0, M + 1 - data.maxMastery.value); }
+  function levelRange(data, rarity) { return rarity === 'red' ? [data.red.minLevel, data.red.maxLevel] : [0, data.maxLevel.value]; }
+  function masteryRange(data, rarity) {
+    if (rarity === 'red') return [data.red.minMastery, data.red.maxMastery];
+    return [0, rarity === 'mythic' ? data.maxMastery.value : 0];
+  }
+  // Next red milestone above level R (needs Mithril, mythic gear and mastery), or null.
+  function nextGate(data, R) { return data.red.gates.find(g => g.level > R) || null; }
 
   // ---------- piece stats ----------
   function slotStats(slot) { return slot === 'helm' || slot === 'boots' ? ['atk', 'hp'] : ['def', 'hp']; }
@@ -38,7 +49,8 @@
     const out = { atk: 0, def: 0, hp: 0 };
     if (!rarity || rarity === 'none') return out;
     const f = rarityFactor(data, rarity);
-    const mult = (1 + data.levelBonus.value * L) * (1 + data.masteryBonus.value * M);
+    const lvl = rarity === 'red' ? data.red.conquestBase + data.red.conquestPerLevel * L : 1 + data.levelBonus.value * L;
+    const mult = lvl * (1 + data.masteryBonus.value * M);
     for (const k of slotStats(slot)) out[k] = data.mythicBases[troop][k].value * f * mult;
     return out;
   }
@@ -46,7 +58,8 @@
   function pieceExpedition(data, slot, rarity, L, M) {
     if (!rarity || rarity === 'none') return 0;
     const f = rarityFactor(data, rarity);
-    return f * (data.expedition.base + data.expedition.perLevel * L) * (1 + data.masteryBonus.value * M);
+    const lvl = rarity === 'red' ? data.red.expeditionBase + data.red.expeditionPerLevel * L : data.expedition.base + data.expedition.perLevel * L;
+    return f * lvl * (1 + data.masteryBonus.value * M);
   }
 
   // ---------- hero stats ----------
@@ -124,7 +137,7 @@
     const rates = {};
     for (const t of TROOPS) rates[t] = { leth: null, hp: null };
     return { schema: SCHEMA, id: 'p' + Math.random().toString(36).slice(2, 9), name: name || 'New account',
-      kingdom: '', leadsRallies: false, xp: 0, hammers: 0, rates, sets: [], history: [], ratesNote: '' };
+      kingdom: '', leadsRallies: false, xp: 0, hammers: 0, mythicGear: 0, rates, sets: [], history: [], ratesNote: '' };
   }
   // Brings stored data up to the current schema without discarding anything.
   function migrateStore(store) {
@@ -133,6 +146,7 @@
     for (const p of store.profiles) {
       if (!p.schema) p.schema = 1;
       if (!p.history) p.history = [];
+      if (p.mythicGear == null) p.mythicGear = 0;
       if (!p.rates) p.rates = {};
       for (const t of TROOPS) if (!p.rates[t]) p.rates[t] = { leth: null, hp: null };
       if (!p.sets) p.sets = [];
@@ -153,6 +167,7 @@
     if (!p.sets.length) errors.push('No gear sets yet.');
     if (!isNum(p.xp) || p.xp < 0) errors.push('Spare XP must be a number ≥ 0.');
     if (!isNum(p.hammers) || p.hammers < 0) errors.push('Hammers must be a number ≥ 0.');
+    if (!isNum(p.mythicGear) || p.mythicGear < 0) errors.push('Spare mythic gear must be a number ≥ 0.');
     const needRates = new Set();
     p.sets.forEach((s, i) => {
       const label = setLabel(s, i);
@@ -161,10 +176,12 @@
       for (const sl of SLOTS) {
         const pc = s.pieces[sl];
         if (pc.rarity === 'none') continue;
-        if (!Number.isInteger(pc.level) || pc.level < 0 || pc.level > data.maxLevel.value) errors.push(`${label} ${sl}: level must be 0–100.`);
-        if (!Number.isInteger(pc.mastery) || pc.mastery < 0 || pc.mastery > data.maxMastery.value) errors.push(`${label} ${sl}: mastery must be 0–10.`);
+        const red = pc.rarity === 'red' ? 'red ' : '';
+        const [l0, l1] = levelRange(data, pc.rarity), [m0, m1] = red ? masteryRange(data, 'red') : [0, data.maxMastery.value];
+        if (!Number.isInteger(pc.level) || pc.level < l0 || pc.level > l1) errors.push(`${label} ${sl}: ${red}level must be ${l0}–${l1}.`);
+        if (!Number.isInteger(pc.mastery) || pc.mastery < m0 || pc.mastery > m1) errors.push(`${label} ${sl}: ${red}mastery must be ${m0}–${m1}.`);
         if (pc.rarity === 'epic' && pc.mastery > 0) errors.push(`${label} ${sl}: epic pieces can't have mastery.`);
-        if (pc.mastery > 0 && pc.level < data.masteryMinLevel.value) errors.push(`${label} ${sl}: mastery needs +20 or more.`);
+        if (!red && pc.mastery > 0 && pc.level < data.masteryMinLevel.value) errors.push(`${label} ${sl}: mastery needs +20 or more.`);
       }
     });
     for (const t of needRates) for (const k of ['leth', 'hp']) if (!isNum(p.rates[t][k])) errors.push(`Expedition value missing: ${t} ${k === 'leth' ? 'lethality' : 'health'}.`);
@@ -189,15 +206,17 @@
       for (const sl of SLOTS) {
         const pc = ms.s.pieces[sl];
         if (pc.rarity === 'none') continue;
-        const cur = pc.level;
+        const cur = pc.level, red = pc.rarity === 'red', top = levelRange(data, pc.rarity)[1];
         let fixed = false, why = '';
         if (pc.lock) { fixed = true; why = 'locked'; }
-        else if (cur >= data.maxLevel.value) { fixed = true; why = '+100 kept (ascension)'; }
+        else if (cur >= top) { fixed = true; why = red ? 'red maximum' : '+100 kept (ascension)'; }
         let lo = 0, loWhy = '';
-        if (pc.mastery > 0) { lo = data.masteryMinLevel.value; loWhy = 'has mastery: stays at +20 or more'; }
+        if (red) { lo = cur; loWhy = "red gear: its XP can't be taken back"; }
+        else if (pc.mastery > 0) { lo = data.masteryMinLevel.value; loWhy = 'has mastery: stays at +20 or more'; }
         if (p.leadsRallies && ms.s.kind === 'main' && (sl === 'helm' || sl === 'boots') && cur > lo) { lo = cur; loWhy = 'bear leader helm/boots: no XP taken'; }
         if (isNum(pc.min) && pc.min > lo) { lo = pc.min; loWhy = 'your minimum'; }
-        let hi = data.maxLevel.value;
+        // Red pieces stop just below the next milestone, which needs Mithril.
+        let hi = red && !fixed ? nextGate(data, cur).level - 1 : top;
         if (isNum(pc.max)) hi = Math.min(hi, pc.max);
         if (hi < lo) throw new Error(`${setLabel(ms.s, ms.i)} ${sl}: maximum is below the minimum (${lo}).`);
         if (fixed) { lo = cur; hi = cur; }
@@ -243,7 +262,7 @@
     let pool = p.xp;
     const levels = model.pieces.map(pc => pc.lo);
     const masts = model.pieces.map(pc => pc.M);
-    model.pieces.forEach(pc => { pool += xpHeld(data, pc.cur) - xpHeld(data, pc.lo); });
+    model.pieces.forEach(pc => { pool += xpHeld(data, pc.cur, pc.rarity) - xpHeld(data, pc.lo, pc.rarity); });
     if (pool < 0) throw new Error(`The minimum levels need ${-pool} XP more than you have.`);
     const poolStart = pool;
     const S = currentStats(data, model, levels, masts);
@@ -252,7 +271,7 @@
       let best = null;
       model.pieces.forEach((pc, j) => {
         if (pc.fixed || levels[j] >= pc.hi) return;
-        const cost = xpHeld(data, levels[j] + 1) - xpHeld(data, levels[j]);
+        const cost = xpHeld(data, levels[j] + 1, pc.rarity) - xpHeld(data, levels[j], pc.rarity);
         if (cost > pool) return;
         const g = stepGain(data, p, pc, S[pc.set.i], levels[j], masts[j], levels[j] + 1, masts[j], scale);
         const v = g / cost;
@@ -272,22 +291,26 @@
   function planHammers(data, p, model, xp, log) {
     const masts = xp.masts.slice();
     const S = xp.S.map(o => ({ ...o }));
-    let left = p.hammers;
+    let left = p.hammers, gearLeft = p.mythicGear;
     const buys = [];
     const eligible = j => {
       const pc = model.pieces[j];
-      return pc.set.s.kind === 'main' && pc.rarity === 'mythic' && xp.levels[j] >= data.masteryMinLevel.value && masts[j] < data.maxMastery.value;
+      return pc.set.s.kind === 'main' && masts[j] < masteryRange(data, pc.rarity)[1] && (pc.rarity === 'red' || xp.levels[j] >= data.masteryMinLevel.value);
     };
     const tier = j => (p.leadsRallies && (model.pieces[j].slot === 'helm' || model.pieces[j].slot === 'boots')) ? 0 : 1;
-    let next = null;
+    let next = null, gearBlocked = null;
+    const better = (a, b) => !b || a.tier < b.tier || (a.tier === b.tier && a.v > b.v);
     for (let n = 0; n < MAX_HAMMER_STEPS; n++) {
       let best = null;
+      gearBlocked = null;
       model.pieces.forEach((pc, j) => {
         if (!eligible(j)) return;
         const cost = hammerStep(data, masts[j]);
         const g = stepGain(data, p, pc, S[pc.set.i], xp.levels[j], masts[j], xp.levels[j], masts[j] + 1, 1);
-        const cand = { j, cost, v: g / cost, tier: tier(j) };
-        if (!best || cand.tier < best.tier || (cand.tier === best.tier && cand.v > best.v)) best = cand;
+        const cand = { j, cost, gear: gearStep(data, masts[j]), v: g / cost, tier: tier(j) };
+        // Steps without enough mythic gear are skipped (and reported), so they don't hold back the other pieces.
+        if (cand.gear > gearLeft) { if (better(cand, gearBlocked)) gearBlocked = { ...cand, from: masts[j], missing: cand.gear - gearLeft }; }
+        else if (better(cand, best)) best = cand;
       });
       if (!best || best.v <= 0) break;
       if (best.cost > left) { next = { ...best, from: masts[best.j], missing: best.cost - left }; break; }
@@ -295,11 +318,11 @@
       const a = pieceConquest(data, pc.set.s.troop, pc.slot, pc.rarity, xp.levels[best.j], masts[best.j]);
       const b = pieceConquest(data, pc.set.s.troop, pc.slot, pc.rarity, xp.levels[best.j], masts[best.j] + 1);
       for (const k of STATS) S[pc.set.i][k] += b[k] - a[k];
-      buys.push({ j: best.j, from: masts[best.j], to: masts[best.j] + 1, cost: best.cost, v: best.v });
-      masts[best.j]++; left -= best.cost;
+      buys.push({ j: best.j, from: masts[best.j], to: masts[best.j] + 1, cost: best.cost, gear: best.gear, v: best.v });
+      masts[best.j]++; left -= best.cost; gearLeft -= best.gear;
     }
     log(`hammers: ${buys.length} mastery steps bought, ${left} left` + (next ? `, next step needs ${next.missing} more` : ''));
-    return { masts, left, buys, next, S };
+    return { masts, left, gearLeft, buys, next, gearBlocked, S };
   }
 
   function optimise(data, p, opts) {
@@ -321,7 +344,7 @@
       setIndex: pc.set.i, slot: pc.slot, rarity: pc.rarity,
       from: pc.cur, to: xp.levels[j], mFrom: pc.M, mTo: hm.masts[j],
       reforge: xp.levels[j] < pc.cur,
-      xpDelta: xpHeld(data, xp.levels[j]) - xpHeld(data, pc.cur),
+      xpDelta: xpHeld(data, xp.levels[j], pc.rarity) - xpHeld(data, pc.cur, pc.rarity),
       fixed: pc.fixed, why: pc.why,
       range: [Math.min(low.levels[j], high.levels[j]), Math.max(low.levels[j], high.levels[j])],
     }));
@@ -344,9 +367,12 @@
 
     log(`done in ${Date.now() - t0} ms`);
     return {
-      ok: true, pieces, xpPool: xp.pool, xpLeft: xp.left, hammersLeft: hm.left,
+      ok: true, pieces, xpPool: xp.pool, xpLeft: xp.left, hammersLeft: hm.left, gearLeft: hm.gearLeft,
       hammerBuys: hm.buys.map(b => ({ ...b, setIndex: model.pieces[b.j].set.i, slot: model.pieces[b.j].slot })),
-      hammerNext: hm.next ? { setIndex: model.pieces[hm.next.j].set.i, slot: model.pieces[hm.next.j].slot, from: hm.next.from, cost: hm.next.cost, missing: hm.next.missing } : null,
+      hammerNext: hm.next ? { setIndex: model.pieces[hm.next.j].set.i, slot: model.pieces[hm.next.j].slot, from: hm.next.from, cost: hm.next.cost, gear: hm.next.gear, missing: hm.next.missing } : null,
+      gearBlocked: hm.gearBlocked ? { setIndex: model.pieces[hm.gearBlocked.j].set.i, slot: model.pieces[hm.gearBlocked.j].slot, from: hm.gearBlocked.from, cost: hm.gearBlocked.cost, gear: hm.gearBlocked.gear, missing: hm.gearBlocked.missing } : null,
+      // Next milestone of each red piece.
+      redGates: pieces.filter(x => x.rarity === 'red').map(x => ({ setIndex: x.setIndex, slot: x.slot, to: x.to, mTo: x.mTo, gate: nextGate(data, x.to) })),
       arena, expedition,
     };
   }
@@ -360,7 +386,7 @@
       const pc = q.sets[r.setIndex].pieces[r.slot];
       pc.level = r.to; pc.mastery = r.mTo;
     }
-    q.xp = res.xpLeft; q.hammers = res.hammersLeft;
+    q.xp = res.xpLeft; q.hammers = res.hammersLeft; q.mythicGear = res.gearLeft;
     res.arena.forEach((a, i) => {
       if (!a) return;
       const s = q.sets[i], mode = s.statsMode || 'manual';
@@ -374,9 +400,10 @@
     const [last, ...rest] = p.history;
     const q = JSON.parse(JSON.stringify(last.profile));
     q.history = rest;
+    if (q.mythicGear == null) q.mythicGear = 0; // applied before red gear existed
     return q;
   }
 
-  return { TROOPS, SLOTS, STATS, SCHEMA, xpStep, xpCum, xpHeld, hammerStep, pieceConquest, pieceExpedition,
+  return { TROOPS, SLOTS, STATS, SCHEMA, xpStep, xpCum, xpHeld, hammerStep, gearStep, levelRange, masteryRange, nextGate, pieceConquest, pieceExpedition,
     newProfile, newSet, emptyPiece, migrateStore, findHero, starTierFactor, progressionFactor, setBase, setGear, roleOf, validate, optimise, applyPlan, undoApply, setLabel };
 });

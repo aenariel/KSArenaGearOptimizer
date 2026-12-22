@@ -1,6 +1,6 @@
 {
   "dataVersion": 1,
-  "updated": "2026-12-21",
+  "updated": "2026-12-22",
   "xpTable": {
     "note": "XP to go from +L to +L+1. Segments: L from..to inclusive, cost = a + b*(L - from).",
     "segments": [
@@ -130,8 +130,8 @@
     },
     "archer": {
       "atk": {
-        "value": 182,
-        "source": "GDKP guide; epic archer helm 109 = 0.6 x 182 in-game",
+        "value": 182.2,
+        "source": "GDKP guide says 182; red helm +20 M11 shows 1,377 in-game, which needs 182.14-182.28 (epic helm 109 also fits)",
         "date": "2026-12"
       },
       "def": {
@@ -140,11 +140,54 @@
         "date": "2026-12"
       },
       "hp": {
-        "value": 562,
-        "source": "GDKP guide; all-four-pieces HP verified on Pinga #2116",
+        "value": 562.5,
+        "source": "GDKP guide says 562; red helm +20 M11 shows 4,252 in-game = 562.5 (half of the infantry 1125)",
         "date": "2026-12"
       }
     }
+  },
+  "red": {
+    "note": "Red (Legendary) piece = ascended mythic, levels +1 to +100 (guides call them 101-200). Conquest = mythic base x (conquestBase + conquestPerLevel x R) x (1 + masteryBonus x M). Expedition = (expeditionBase + expeditionPerLevel x R) x (1 + masteryBonus x M).",
+    "minLevel": 1,
+    "maxLevel": 100,
+    "minMastery": 10,
+    "maxMastery": 20,
+    "conquestBase": 3,
+    "conquestPerLevel": 0.03,
+    "expeditionBase": 50,
+    "expeditionPerLevel": 0.5,
+    "statSource": "In-game, #1130 archer helm +20 M11 (1,377 attack / 4,252 HP / 126.00% lethality); linear growth between levels agrees with kingshotoptimizer.com (75% at 150, 100% at 200) but only one level was seen in-game",
+    "xpTable": {
+      "note": "XP to go from +R to +R+1. Milestone levels (gates) are reached with materials, not XP.",
+      "segments": [
+        { "from": 1, "to": 18, "a": 2500, "b": 50 },
+        { "from": 19, "to": 19, "a": 0, "b": 0 },
+        { "from": 20, "to": 38, "a": 3450, "b": 50 },
+        { "from": 39, "to": 39, "a": 0, "b": 0 },
+        { "from": 40, "to": 58, "a": 4450, "b": 50 },
+        { "from": 59, "to": 59, "a": 0, "b": 0 },
+        { "from": 60, "to": 78, "a": 5500, "b": 100 },
+        { "from": 79, "to": 79, "a": 0, "b": 0 },
+        { "from": 80, "to": 98, "a": 7500, "b": 100 },
+        { "from": 99, "to": 99, "a": 0, "b": 0 }
+      ],
+      "checks": { "20": 52650, "40": 126750, "60": 219850, "80": 341450, "100": 501050 },
+      "source": "Community (kingshotoptimizer.com xp-costs): rebuilt from its totals, matches every published row; not checked in-game"
+    },
+    "gates": [
+      { "level": 20, "mithril": 10, "gear": 3, "mastery": 11 },
+      { "level": 40, "mithril": 20, "gear": 5, "mastery": 12 },
+      { "level": 60, "mithril": 30, "gear": 5, "mastery": 13 },
+      { "level": 80, "mithril": 40, "gear": 10, "mastery": 14 },
+      { "level": 100, "mithril": 50, "gear": 10, "mastery": 15 }
+    ],
+    "gatesSource": "Community (kingshotoptimizer.com imbuement-costs); not checked in-game",
+    "masteryGear": {
+      "note": "Mastery M -> M+1 above 10 also costs (M+1-10) mythic gear pieces",
+      "source": "Community (kingshotoptimizer.com forgehammer-costs); not checked in-game"
+    },
+    "heroImbuementLevels": [40, 80],
+    "date": "2026-12"
   },
   "epicFactor": {
     "value": 0.6,
