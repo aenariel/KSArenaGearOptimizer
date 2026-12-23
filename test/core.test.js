@@ -139,7 +139,7 @@ test('red gear: stats match the #1130 archer helm +20 M11', () => {
 
 test('red gear: never lowered, stops below the milestone, mastery 11+ needs mythic gear', () => {
   const p = sample();
-  p.xp = 1000000; p.hammers = 130;
+  p.xp = 1000000; p.hammers = 130; p.redXP = true;
   p.sets[0].pieces.helm = { rarity: 'red', level: 20, mastery: 11, lock: false, min: null, max: null };
   delete p.mythicGear;
   C.migrateStore({ profiles: [p] });
@@ -161,4 +161,32 @@ test('red gear: never lowered, stops below the milestone, mastery 11+ needs myth
   assert.strictEqual(C.undoApply(q).mythicGear, 2);
   p.sets[0].pieces.helm.mastery = 9;
   assert.ok(C.optimise(data, p).errors.some(e => /red mastery/.test(e)));
+});
+
+test('red gear is kept unless the account spends XP on it', () => {
+  const p = sample();
+  p.xp = 1000000;
+  p.sets[0].pieces.helm = { rarity: 'red', level: 20, mastery: 11, lock: false, min: null, max: null };
+  delete p.redXP;
+  C.migrateStore({ profiles: [p] });
+  assert.strictEqual(p.redXP, false);
+  const helm = () => C.optimise(data, p).pieces.find(x => x.setIndex === 0 && x.slot === 'helm');
+  assert.strictEqual(helm().to, 20); assert.strictEqual(helm().xpDelta, 0); assert.match(helm().why, /red gear kept/);
+  p.sets[0].pieces.helm.min = 25;
+  assert.strictEqual(helm().to, 25);
+  p.sets[0].pieces.helm.min = null; p.redXP = true;
+  assert.strictEqual(helm().to, 39);
+});
+
+test('red gear takes only spare XP, never XP freed from other pieces', () => {
+  const p = sample();
+  for (const s of C.SLOTS) p.sets[1].pieces[s].level = 85; // XP that could be freed
+  p.xp = 15000; p.redXP = true; p.rates.archer.leth = 5;
+  p.sets[0].pieces.helm = { rarity: 'red', level: 20, mastery: 11, lock: false, min: null, max: null };
+  const spent = () => C.optimise(data, p).pieces.find(x => x.setIndex === 0 && x.slot === 'helm').xpDelta;
+  assert.ok(spent() > 0 && spent() <= 15000, String(spent()));
+  p.sets[0].pieces.helm.min = 24;
+  assert.ok(spent() <= 15000, String(spent()));
+  p.sets[0].pieces.helm.min = null; p.xp = 0;
+  assert.strictEqual(spent(), 0);
 });

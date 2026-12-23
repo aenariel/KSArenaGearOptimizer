@@ -90,7 +90,7 @@ pre.log { font-size: 0.75rem; white-space: pre-wrap; color: var(--muted); margin
 <script src="core.js"></script>
 <script>
 'use strict';
-const VERSION = '2026-12-23.2';
+const VERSION = '2026-12-23.3';
 const STORE_KEY = 'ksgear.v1';
 const C = window.KSGearCore;
 const TROOP_ICON = { infantry: '🛡️', cavalry: '🐎', archer: '🏹' };
@@ -193,7 +193,8 @@ function accountCard(p) {
     <label class="f">🔨 Hammers<input type="number" inputmode="numeric" min="0" data-k="hammers" data-num="int" value="${v(p.hammers)}"></label>
     ${hasRed(p) ? `<label class="f">🟡 Spare mythic gear (for mastery 11+)<input type="number" inputmode="numeric" min="0" data-k="mythicGear" data-num="int" value="${v(p.mythicGear)}"></label>` : ''}
   </div>
-  <label class="chk"><input type="checkbox" data-k="leadsRallies"${p.leadsRallies ? ' checked' : ''}> 🐻 This account starts bear rallies (keeps main helm/boots XP, hammers to helm/boots first)</label>`, true);
+  <label class="chk"><input type="checkbox" data-k="leadsRallies"${p.leadsRallies ? ' checked' : ''}> 🐻 This account starts bear rallies (keeps main helm/boots XP, hammers to helm/boots first)</label>
+  ${hasRed(p) ? `<label class="chk" style="margin-top:.5rem"><input type="checkbox" data-k="redXP"${p.redXP ? ' checked' : ''}> 🔴 Spend spare XP on red gear (can't be taken back; off = red pieces keep their level)</label>` : ''}`, true);
 }
 
 function ratesCard(p) {
@@ -343,7 +344,7 @@ function resultCard(p) {
   if (r.hammerNext) h += `<p>🔨 Next hammer step: ${pn(r.hammerNext)} M${r.hammerNext.from}→${r.hammerNext.from + 1}, costs ${r.hammerNext.cost}: <b>${r.hammerNext.missing} missing</b>. Save the rest until then.</p>`;
   else if (!r.hammerBuys.length && !r.gearBlocked) h += `<p class="muted">🔨 No piece can take hammers now (main set; mythic at +20 or more, or red).</p>`;
   if (r.gearBlocked) h += `<p>🟡 Skipped: ${pn(r.gearBlocked)} M${r.gearBlocked.from}→${r.gearBlocked.from + 1} needs ${r.gearBlocked.gear} mythic gear and ${r.gearBlocked.cost} hammers: <b>${r.gearBlocked.missing} gear missing</b>.</p>`;
-  if (r.redGates.length) h += `<h3>🔴 Red gear</h3><p class="muted">XP put into red pieces can't be taken back. The plan stops below each milestone, which needs materials.</p><ul>${r.redGates.map(g => `<li>${pn(g)} +${g.to}: ${g.gate ? `milestone +${g.gate.level} needs ${g.gate.mithril} Mithril, ${g.gate.gear} mythic gear and mastery ${g.gate.mastery}${g.mTo < g.gate.mastery ? ` (now M${g.mTo})` : ''}` : 'at the maximum'}.</li>`).join('')}</ul>`;
+  if (r.redGates.length) h += `<h3>🔴 Red gear</h3><p class="muted">${p.redXP ? "Red pieces only take spare XP, never XP from other pieces, because it can't be taken back. The plan stops below each milestone, which needs materials." : "Red pieces keep their level: XP put into them can't be taken back, while XP in mythic pieces can be moved to them later. To level them now, turn on \"Spend spare XP on red gear\" in Account."}</p><ul>${r.redGates.map(g => `<li>${pn(g)} +${g.to}: ${g.gate ? `milestone +${g.gate.level} needs ${g.gate.mithril} Mithril, ${g.gate.gear} mythic gear and mastery ${g.gate.mastery}${g.mTo < g.gate.mastery ? ` (now M${g.mTo})` : ''}` : 'at the maximum'}.</li>`).join('')}</ul>`;
   // stat changes
   const SI = { atk: '🗡️', def: '🛡️', hp: '❤️' };
   h += `<h3>📈 Stats after the plan (with gear)</h3><div class="grid">`;

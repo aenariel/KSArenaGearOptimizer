@@ -137,7 +137,7 @@
     const rates = {};
     for (const t of TROOPS) rates[t] = { leth: null, hp: null };
     return { schema: SCHEMA, id: 'p' + Math.random().toString(36).slice(2, 9), name: name || 'New account',
-      kingdom: '', leadsRallies: false, xp: 0, hammers: 0, mythicGear: 0, rates, sets: [], history: [], ratesNote: '' };
+      kingdom: '', leadsRallies: false, xp: 0, hammers: 0, mythicGear: 0, redXP: false, rates, sets: [], history: [], ratesNote: '' };
   }
   // Brings stored data up to the current schema without discarding anything.
   function migrateStore(store) {
@@ -147,6 +147,7 @@
       if (!p.schema) p.schema = 1;
       if (!p.history) p.history = [];
       if (p.mythicGear == null) p.mythicGear = 0;
+      if (p.redXP == null) p.redXP = false;
       if (!p.rates) p.rates = {};
       for (const t of TROOPS) if (!p.rates[t]) p.rates[t] = { leth: null, hp: null };
       if (!p.sets) p.sets = [];
@@ -210,6 +211,9 @@
         let fixed = false, why = '';
         if (pc.lock) { fixed = true; why = 'locked'; }
         else if (cur >= top) { fixed = true; why = red ? 'red maximum' : '+100 kept (ascension)'; }
+        // XP in red pieces can't be taken back, so they stay as they are unless the account allows it.
+        // A typed minimum above the current level still counts as asking for it.
+        else if (red && !p.redXP && !(isNum(pc.min) && pc.min > cur)) { fixed = true; why = "red gear kept: its XP can't be taken back"; }
         let lo = 0, loWhy = '';
         if (red) { lo = cur; loWhy = "red gear: its XP can't be taken back"; }
         else if (pc.mastery > 0) { lo = data.masteryMinLevel.value; loWhy = 'has mastery: stays at +20 or more'; }
@@ -218,6 +222,7 @@
         // Red pieces stop just below the next milestone, which needs Mithril.
         let hi = red && !fixed ? nextGate(data, cur).level - 1 : top;
         if (isNum(pc.max)) hi = Math.min(hi, pc.max);
+        if (red && !p.redXP && isNum(pc.min)) hi = Math.min(hi, pc.min); // only up to the typed minimum
         if (hi < lo) throw new Error(`${setLabel(ms.s, ms.i)} ${sl}: maximum is below the minimum (${lo}).`);
         if (fixed) { lo = cur; hi = cur; }
         pieces.push({ set: ms, slot: sl, rarity: pc.rarity, cur, M: pc.mastery, lo, hi, fixed, why: fixed ? why : loWhy });
@@ -266,13 +271,16 @@
     if (pool < 0) throw new Error(`The minimum levels need ${-pool} XP more than you have.`);
     const poolStart = pool;
     const S = currentStats(data, model, levels, masts);
+    // Red pieces only take spare XP: other pieces are never reforged to feed them, since that XP could not come back.
+    let redLeft = p.xp;
+    model.pieces.forEach(pc => { if (pc.rarity === 'red') redLeft -= xpHeld(data, pc.lo, 'red') - xpHeld(data, pc.cur, 'red'); }); // typed minimums
     let steps = 0;
     for (; steps < MAX_GREEDY_STEPS; steps++) {
       let best = null;
       model.pieces.forEach((pc, j) => {
         if (pc.fixed || levels[j] >= pc.hi) return;
         const cost = xpHeld(data, levels[j] + 1, pc.rarity) - xpHeld(data, levels[j], pc.rarity);
-        if (cost > pool) return;
+        if (cost > pool || (pc.rarity === 'red' && cost > redLeft)) return;
         const g = stepGain(data, p, pc, S[pc.set.i], levels[j], masts[j], levels[j] + 1, masts[j], scale);
         const v = g / cost;
         if (!best || v > best.v) best = { v, j, cost };
@@ -283,6 +291,7 @@
       const b = pieceConquest(data, pc.set.s.troop, pc.slot, pc.rarity, levels[best.j] + 1, masts[best.j]);
       for (const k of STATS) S[pc.set.i][k] += b[k] - a[k];
       levels[best.j]++; pool -= best.cost;
+      if (pc.rarity === 'red') redLeft -= best.cost;
     }
     log(`xp plan (rates x${scale}): pool ${poolStart}, ${steps} level steps, ${pool} XP left, ${Date.now() - t0} ms`);
     return { levels, masts, left: pool, pool: poolStart, S };

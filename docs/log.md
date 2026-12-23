@@ -88,3 +88,8 @@
 ## 2026-12-23 — v2026-12-23.2
 
 - Level and mastery fields take the width of their label, so "Mastery (Lv.)" stays on one line. On narrow cards (phone) the piece name has its own line and rarity, level and mastery share the next one.
+
+## 2026-12-23 — v2026-12-23.3
+
+- Red pieces keep their level by default: community sources agree that XP in red gear can't be taken back, while XP in mythic pieces can be moved later. New account option "Spend spare XP on red gear" (off; shown when the account has red pieces): red pieces then take at most the spare XP, never XP freed from other pieces. A minimum typed above the current level is still honoured.
+- Expedition values unchanged: a web search (guides, kingshotoptimizer.com) gives the same order (infantry health, archer lethality, cavalry lethality) and similar ratios, except infantry lethality, where the PvP reports are preferred.
