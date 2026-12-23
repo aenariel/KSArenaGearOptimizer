@@ -120,3 +120,11 @@
 - Plan: every set table has the same four rows, unchanged pieces show one grey value, reasons go below the table; hammers, red milestones, ascension and stats are short tables. The expedition explanation, assumptions, sensitivity and run log are under "How the plan decides".
 - Bear rally option removed: as a joiner the leader's stats count, so it cost arena and expedition value for a gain in one march only, and it was a yes/no for something that isn't. Hammers now go strictly by value per hammer. The old value stays stored, unused. Lock and limits can still protect a piece.
 - New account option "Priority": Arena (expedition counts half), Balanced (as before, default) or Expedition (double). It applies to XP, hammers and ascension advice. Half or double moves main sets by about 4 levels and secondary sets by up to 8.
+
+## 2026-12-23 — v2026-12-23.8
+
+- Mythic and epic pieces at +100 are no longer kept automatically: reforging returns all their XP, so they take part in the plan like any other. Lock or Min still protects a piece. Red pieces are unchanged.
+- Pieces with mastery can go below +20, in the plan and as typed levels: the game asks for +20 only when hammers are spent. The plan still gives hammers only to pieces it leaves at +20 or more.
+- The plan names main pieces that are ready to ascend now (+100 M10) but would not be after it.
+- The limit of 2,000 level steps now follows the number of pieces, so the plan is not cut short with more than 5 sets.
+- Plan tables: level and mastery wrap on phones with large text, where the XP column was cut off.

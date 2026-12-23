@@ -10,7 +10,6 @@
   const SLOTS = ['helm', 'gloves', 'chest', 'boots'];
   const STATS = ['atk', 'def', 'hp'];
   const SCHEMA = 1;
-  const MAX_GREEDY_STEPS = 2000; // 20 pieces x 100 levels
   const MAX_HAMMER_STEPS = 440;  // 20 pieces x 20 mastery levels, with margin
 
   // ---------- costs ----------
@@ -180,7 +179,6 @@
         if (!Number.isInteger(pc.level) || pc.level < l0 || pc.level > l1) errors.push(`${label} ${sl}: ${red}level must be ${l0}–${l1}.`);
         if (!Number.isInteger(pc.mastery) || pc.mastery < m0 || pc.mastery > m1) errors.push(`${label} ${sl}: ${red}mastery must be ${m0}–${m1}.`);
         if (pc.rarity === 'epic' && pc.mastery > 0) errors.push(`${label} ${sl}: epic pieces can't have mastery.`);
-        if (!red && pc.mastery > 0 && pc.level < data.masteryMinLevel.value) errors.push(`${label} ${sl}: mastery needs +20 or more.`);
       }
     });
     return errors;
@@ -207,13 +205,12 @@
         const cur = pc.level, red = pc.rarity === 'red', top = levelRange(data, pc.rarity)[1];
         let fixed = false, why = '';
         if (pc.lock) { fixed = true; why = 'locked'; }
-        else if (cur >= top) { fixed = true; why = red ? 'red maximum' : 'already at +100'; }
+        else if (red && cur >= top) { fixed = true; why = 'red maximum'; }
         // XP in red pieces can't be taken back, so they stay as they are unless the account allows it.
         // A typed minimum above the current level still counts as asking for it.
         else if (red && !p.redXP && !(isNum(pc.min) && pc.min > cur)) { fixed = true; why = 'red gear kept'; }
         let lo = 0, loWhy = '';
         if (red) { lo = cur; loWhy = "red gear: its XP can't be taken back"; }
-        else if (pc.mastery > 0) { lo = data.masteryMinLevel.value; loWhy = 'has mastery: stays at +20 or more'; }
         if (isNum(pc.min) && pc.min > lo) { lo = pc.min; loWhy = 'your minimum'; }
         // Red pieces stop just below the next milestone, which needs Mithril.
         let hi = red && !fixed ? nextGate(data, cur).level - 1 : top;
@@ -290,7 +287,8 @@
     let redLeft = p.xp;
     model.pieces.forEach(pc => { if (pc.rarity === 'red') redLeft -= xpHeld(data, pc.lo, 'red') - xpHeld(data, pc.cur, 'red'); }); // typed minimums
     let steps = 0;
-    for (; steps < MAX_GREEDY_STEPS; steps++) {
+    const maxSteps = model.pieces.reduce((t, pc) => t + pc.hi - pc.lo, 0); // every level of every piece
+    for (; steps < maxSteps; steps++) {
       let best = null;
       model.pieces.forEach((pc, j) => {
         if (pc.fixed || levels[j] >= pc.hi) return;
@@ -318,6 +316,7 @@
     const S = xp.S.map(o => ({ ...o, exp: { ...o.exp } }));
     let left = p.hammers, gearLeft = p.mythicGear;
     const buys = [];
+    // The +20 minimum only counts when hammers are spent; a piece keeps its mastery below it.
     const eligible = j => {
       const pc = model.pieces[j];
       return pc.set.s.kind === 'main' && masts[j] < masteryRange(data, pc.rarity)[1] && (pc.rarity === 'red' || xp.levels[j] >= data.masteryMinLevel.value);
@@ -433,6 +432,9 @@
       reforge: xp.levels[j] < pc.cur,
       xpDelta: xpHeld(data, xp.levels[j], pc.rarity) - xpHeld(data, pc.cur, pc.rarity),
       fixed: pc.fixed, why: pc.why,
+      // Meets the game's conditions for ascension now, but not after the plan.
+      losesAscension: pc.set.s.kind === 'main' && pc.rarity === 'mythic' && pc.M >= data.red.ascension.mastery
+        && pc.cur >= data.red.ascension.level && xp.levels[j] < data.red.ascension.level,
       range: [Math.min(low.levels[j], high.levels[j]), Math.max(low.levels[j], high.levels[j])],
     }));
 

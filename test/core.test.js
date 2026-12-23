@@ -47,7 +47,7 @@ test('optimiser keeps the rules and spends the pool', () => {
   const r = C.optimise(data, p);
   assert.ok(r.ok, JSON.stringify(r.errors));
   const get = (si, sl) => r.pieces.find(x => x.setIndex === si && x.slot === sl);
-  assert.strictEqual(get(0, 'gloves').to, 100, '+100 kept');
+  assert.ok(get(0, 'gloves').to < 100, '+100 pieces take part in the plan like any other');
   const spent = r.pieces.reduce((a, x) => a + x.xpDelta, 0);
   assert.strictEqual(spent + r.xpLeft, p.xp, 'XP balances');
   assert.ok(r.xpLeft < C.xpStep(data, 0) || r.pieces.every(x => x.fixed || x.to >= 100 || C.xpStep(data, x.to) > r.xpLeft), 'nothing affordable left');
@@ -55,6 +55,36 @@ test('optimiser keeps the rules and spends the pool', () => {
   assert.ok(r.hammerBuys.every(b => r.pieces.find(x => x.setIndex === 0 && x.slot === b.slot).rarity === 'mythic'));
   const used = r.hammerBuys.reduce((a, b) => a + b.cost, 0);
   assert.strictEqual(used + r.hammersLeft, p.hammers);
+});
+
+test('mythic pieces can go anywhere from +0 to +100, with or without mastery', () => {
+  const p = sample();
+  p.xp = 0; p.hammers = 0;
+  for (const s of C.SLOTS) {
+    p.sets[0].pieces[s] = { rarity: 'mythic', level: 100, mastery: 10, lock: false, min: null, max: null };
+    p.sets[1].pieces[s] = { rarity: 'mythic', level: 0, mastery: 1, lock: false, min: null, max: null }; // mastery below +20 is allowed in the game
+  }
+  let r = C.optimise(data, p);
+  assert.ok(r.ok, JSON.stringify(r.errors));
+  const main = () => r.pieces.filter(x => x.setIndex === 0);
+  assert.ok(main().some(x => x.to < 100));
+  for (const x of r.pieces) assert.strictEqual(x.losesAscension, x.setIndex === 0 && x.to < 100);
+  for (const s of C.SLOTS) p.sets[0].pieces[s].lock = true;
+  r = C.optimise(data, p);
+  assert.ok(main().every(x => x.to === 100 && !x.losesAscension), 'Lock keeps them');
+  // Very little XP: mastered pieces may end below +20, and then take no hammers.
+  p.sets = [p.sets[1]]; p.sets[0].kind = 'main'; p.xp = 500; p.hammers = 500;
+  r = C.optimise(data, p);
+  assert.ok(r.ok && r.pieces.every(x => x.to < 20) && r.hammerBuys.length === 0);
+});
+
+test('the plan is not cut short with many sets', () => {
+  const p = sample();
+  const set = p.sets[1];
+  for (const s of C.SLOTS) set.pieces[s] = { rarity: 'mythic', level: 100, mastery: 0, lock: false, min: null, max: null };
+  p.sets = Array.from({ length: 7 }, () => JSON.parse(JSON.stringify(set)));
+  const r = C.optimise(data, p);
+  assert.ok(r.pieces.every(x => x.to === 100), 'enough XP for every piece');
 });
 
 test('missing totals are reported, not filled in', () => {
@@ -221,8 +251,8 @@ test('ascension: infantry gloves match the in-game preview', () => {
 test('ascension advice: what is missing, when to wait, and never in the plan', () => {
   const p = sample();
   p.hammers = 0; p.mythicGear = 0;
-  for (const s of C.SLOTS) p.sets[0].pieces[s] = { rarity: 'mythic', level: 100, mastery: 10, lock: false, min: null, max: null };
-  p.sets[0].pieces.boots.level = 60;
+  for (const s of C.SLOTS) p.sets[0].pieces[s] = { rarity: 'mythic', level: 100, mastery: 10, lock: true, min: null, max: null };
+  Object.assign(p.sets[0].pieces.boots, { level: 60, lock: false });
   p.sets[0].totals = { atk: 9000, def: 9000, hp: 60000 };
   let r = C.optimise(data, p);
   const get = sl => r.ascension.find(x => x.slot === sl);
@@ -257,8 +287,8 @@ test('ascension advice may take hammers from steps worth less', () => {
   // Infantry lethality is worth little next to archer lethality.
   p.sets[1].kind = 'main'; p.sets[1].arena = false;
   for (const s of C.SLOTS) {
-    p.sets[0].pieces[s] = { rarity: 'mythic', level: 100, mastery: 10, lock: false, min: null, max: null };
-    p.sets[1].pieces[s] = { rarity: 'mythic', level: 100, mastery: 10, lock: false, min: null, max: null };
+    p.sets[0].pieces[s] = { rarity: 'mythic', level: 100, mastery: 10, lock: true, min: null, max: null };
+    p.sets[1].pieces[s] = { rarity: 'mythic', level: 100, mastery: 10, lock: true, min: null, max: null };
   }
   p.sets[1].pieces.boots.mastery = 8;
   p.sets[0].totals = { atk: 9000, def: 9000, hp: 60000 };

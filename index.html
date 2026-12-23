@@ -93,6 +93,7 @@ table.plan th:nth-child(1) { width: 25%; } table.plan th:nth-child(2) { width: 3
 .nw { white-space: nowrap; }
 @media (max-width: 600px) { table.plan { table-layout: auto; } .asc .nw { white-space: normal; } }
 table.plan td { white-space: nowrap; }
+@media (max-width: 600px) { table.plan td:nth-child(2), table.plan td:nth-child(3) { white-space: normal; } } /* wraps only when large text needs it */
 table.asc { max-width: 46rem; }
 tr.same td { color: var(--muted); }
 .up { color: var(--good); } .down { color: var(--bad); }
@@ -115,7 +116,7 @@ pre.log { font-size: 0.75rem; white-space: pre-wrap; overflow-wrap: anywhere; co
 <script src="core.js"></script>
 <script>
 'use strict';
-const VERSION = '2026-12-23.7';
+const VERSION = '2026-12-23.8';
 const STORE_KEY = 'ksgear.v1';
 const C = window.KSGearCore;
 const TROOP_ICON = { infantry: '🛡️', cavalry: '🐎', archer: '🏹' };
@@ -390,6 +391,8 @@ function resultCard(p) {
   const ref = r.pieces.filter(x => x.reforge);
   let h = `<p>Left after the plan: <b>${fmt(r.xpLeft)} XP</b> and <b>${plural(r.hammersLeft, 'hammer', 'hammers')}</b>.</p>`;
   if (ref.length) h += `<p><b>Reforge first:</b> ${ref.map(x => pieceName(sets, x)).join(', ')}. Then level every piece to its new level.</p>`;
+  const lost = r.pieces.filter(x => x.losesAscension);
+  if (lost.length) h += `<p><b>Ready to ascend now, but not after this plan:</b> ${lost.map(x => pieceName(sets, x)).join(', ')}. To ascend soon, tick Lock on the piece and optimise again.</p>`;
   if (r.pieces.every(x => x.to === x.from && x.mTo === x.mFrom)) h += `<p class="muted">Nothing to change.</p>`;
   h += `<div class="grid">${sets.map((s, i) => r.pieces.some(x => x.setIndex === i) ? planTable(p, r, i) : '').join('')}</div>`;
 
