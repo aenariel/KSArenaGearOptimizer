@@ -108,3 +108,7 @@
 - "Mark as ascended" records it (red +1, 2 mythic gear less, typed totals and attack updated) and works the plan out again. Undo covers it.
 - "Spare mythic gear" is always shown and means pieces of any type that are not in a set.
 - Seen in-game: ascension costs 2 mythic pieces of any troop and slot, starts at +1, keeps mastery; red gear can't be reforged; infantry gloves +100 M10 → +1 M10 = 908 / 6,816 / 101.00% (formula 909 / 6,817.5 / 101%); the five imbuement bonuses of the infantry gloves match kingshotoptimizer.com.
+
+## 2026-12-23 — v2026-12-23.6
+
+- "Copy hero totals from" and the messages about a profile show its kingdom too, as the profile list does: accounts in different kingdoms can share a name.

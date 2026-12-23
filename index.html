@@ -90,7 +90,7 @@ pre.log { font-size: 0.75rem; white-space: pre-wrap; color: var(--muted); margin
 <script src="core.js"></script>
 <script>
 'use strict';
-const VERSION = '2026-12-23.5';
+const VERSION = '2026-12-23.6';
 const STORE_KEY = 'ksgear.v1';
 const C = window.KSGearCore;
 const TROOP_ICON = { infantry: '🛡️', cavalry: '🐎', archer: '🏹' };
@@ -142,6 +142,8 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&am
 const v = x => (x == null ? '' : x);
 const fmt = n => Math.round(n).toLocaleString('en-GB');
 const sign = (n, d) => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n).toFixed(d == null ? 1 : d);
+// Accounts in different kingdoms can share a name.
+const profName = x => x.name + (x.kingdom ? ' · #' + x.kingdom : '');
 function setName(s, i) { return (s.hero ? esc(s.hero) : 'Set ' + (i + 1)); }
 function sel(name, opts, cur, attrs) {
   return `<select ${attrs}>${opts.map(([val, lab]) => `<option value="${val}"${val === cur ? ' selected' : ''}>${lab}</option>`).join('')}</select>`;
@@ -164,7 +166,7 @@ function render() {
 }
 
 function profileCard(p) {
-  const opts = store.profiles.map(x => [x.id, esc(x.name) + (x.kingdom ? ' · #' + esc(x.kingdom) : '')]);
+  const opts = store.profiles.map(x => [x.id, esc(profName(x))]);
   return card('profile', '👤 Account profile', `
   ${store.profiles.length ? `<div class="row"><label class="f">Profile ${sel('', opts, store.activeId, 'data-act="pick"')}</label></div>` : '<p class="muted">No profiles yet. Create one per game account.</p>'}
   <div class="btns">
@@ -191,7 +193,7 @@ function accountCard(p) {
   </div>
   <label class="chk"><input type="checkbox" data-k="leadsRallies"${p.leadsRallies ? ' checked' : ''}> 🐻 This account starts bear rallies (keeps main helm/boots XP, hammers to helm/boots first)</label>
   ${hasRed(p) ? `<label class="chk" style="margin-top:.5rem"><input type="checkbox" data-k="redXP"${p.redXP ? ' checked' : ''}> 🔴 Spend spare XP on red gear (can't be taken back; off = red pieces keep their level)</label>` : ''}
-  ${others.length ? `<div class="row" style="margin-top:.6rem"><label class="f">📋 Copy hero totals from ${sel('', others.map(x => [x.id, esc(x.name)]), '', 'id="copyfrom"')}</label><button data-act="copytotals">Copy</button></div>` : ''}`, true);
+  ${others.length ? `<div class="row" style="margin-top:.6rem"><label class="f">📋 Copy hero totals from ${sel('', others.map(x => [x.id, esc(profName(x))]), '', 'id="copyfrom"')}</label><button data-act="copytotals">Copy</button></div>` : ''}`, true);
 }
 
 function expeditionCard() {
@@ -468,7 +470,7 @@ document.addEventListener('click', e => {
     const q = JSON.parse(JSON.stringify(p)); q.id = C.newProfile().id; q.name = p.name + ' (copy)'; q.history = [];
     store.profiles.push(q); store.activeId = q.id; result = null;
   } else if (act === 'delprof') {
-    if (pending !== 'delprof') { pending = 'delprof'; note(`Tap Delete again to delete "${p.name}" and all its data. Export first if you may need it.`); render(); return; }
+    if (pending !== 'delprof') { pending = 'delprof'; note(`Tap Delete again to delete "${profName(p)}" and all its data. Export first if you may need it.`); render(); return; }
     store.profiles = store.profiles.filter(x => x.id !== p.id);
     store.activeId = store.profiles[0] ? store.profiles[0].id : null; result = null; pending = null;
   } else if (act === 'export') { exportAll(); return; }
@@ -492,8 +494,8 @@ document.addEventListener('click', e => {
       const m = src.sets.find(x => x.troop === s.troop && x.kind === s.kind && x.arena);
       if (m && s.arena) { s.totals = { ...m.totals }; s.role = m.role; n++; }
     }
-    note(n ? `Hero totals copied for ${n} set(s) from ${src.name} (matched by troop and set type).` : `No matching sets in ${src.name}.`);
-    if (n) p.totalsNote = `Hero totals for ${n} set(s) copied from ${src.name} on ${today}.`;
+    note(n ? `Hero totals copied for ${n} set(s) from ${profName(src)} (matched by troop and set type).` : `No matching sets in ${profName(src)}.`);
+    if (n) p.totalsNote = `Hero totals for ${n} set(s) copied from ${profName(src)} on ${today}.`;
   } else if (act === 'cancel') { result = null; note('Plan discarded. Nothing was saved.'); }
   else if (act === 'run') { run(); }
   else if (act === 'apply') {
