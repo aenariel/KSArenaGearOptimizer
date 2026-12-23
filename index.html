@@ -89,11 +89,12 @@ tr:last-child td { border-bottom: 0; }
 th { font-size: 0.8rem; color: var(--muted); font-weight: 400; }
 .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; padding-right: 0; }
 table.plan { table-layout: fixed; }
-table.plan th:nth-child(1) { width: 25%; } table.plan th:nth-child(2) { width: 31%; } table.plan th:nth-child(3) { width: 26%; }
+table.plan th:nth-child(1) { width: 25%; } table.plan th:nth-child(2) { width: 33%; } table.plan th:nth-child(3) { width: 27%; }
 .nw { white-space: nowrap; }
 @media (max-width: 600px) { table.plan { table-layout: auto; } .asc .nw { white-space: normal; } }
 table.plan td { white-space: nowrap; }
-@media (max-width: 600px) { table.plan td:nth-child(2), table.plan td:nth-child(3) { white-space: normal; } } /* wraps only when large text needs it */
+table.plan td.num { font-size: 0.8em; color: var(--muted); } /* XP is only informative */
+@media (max-width: 600px) { table.plan th:nth-child(n) { width: auto; } table.plan td:nth-child(2), table.plan td:nth-child(3) { white-space: normal; } table.plan th, table.plan td { padding-right: 0.25rem; } table.plan .num { padding-right: 0; } } /* wraps only when large text needs it */
 table.asc { max-width: 46rem; }
 tr.same td { color: var(--muted); }
 .up { color: var(--good); } .down { color: var(--bad); }
@@ -116,7 +117,7 @@ pre.log { font-size: 0.75rem; white-space: pre-wrap; overflow-wrap: anywhere; co
 <script src="core.js"></script>
 <script>
 'use strict';
-const VERSION = '2026-12-23.8';
+const VERSION = '2026-12-23.9';
 const STORE_KEY = 'ksgear.v1';
 const C = window.KSGearCore;
 const TROOP_ICON = { infantry: '🛡️', cavalry: '🐎', archer: '🏹' };
@@ -319,7 +320,9 @@ function statsLine(s) {
 const pieceName = (sets, x) => `${setName(sets[x.setIndex], x.setIndex)} ${SLOT_NAME[x.slot].toLowerCase()}`;
 const plural = (n, one, many) => `${fmt(n)} ${n === 1 ? one : many}`;
 const mythics = n => plural(n, 'mythic', 'mythics');
-const change = (from, to, f) => from === to ? f(from) : `${f(from)} → <b>${f(to)}</b>`;
+// Short XP for narrow columns: 940, 2.4k, 11.1k.
+const shortXP = n => n < 1000 ? fmt(n) : (n / 1000).toFixed(1) + 'k';
+const change = (from, to, f) => from === to ? f(from) : `${f(from)} → <b class="${to > from ? 'up' : 'down'}">${f(to)}</b>`;
 
 // Advice on ascending mythic pieces; "Mark as ascended" only records what was done in the game.
 function ascensionCard(p, r) {
@@ -366,7 +369,7 @@ function planTable(p, r, i) {
     rows.push(`<tr class="${same ? 'same' : ''}"><td><span class="slot r-${x.rarity}">${SLOT_NAME[sl]}</span></td>
       <td>${change(x.from, x.to, n => '+' + n)}</td>
       <td>${hasMastery(x.rarity) ? change(x.mFrom, x.mTo, n => 'M' + n) : ''}</td>
-      <td class="num">${x.xpDelta ? (x.xpDelta > 0 ? '−' : '+') + fmt(Math.abs(x.xpDelta)) : ''}</td></tr>`);
+      <td class="num"${x.xpDelta ? ` title="${fmt(Math.abs(x.xpDelta))} XP"` : ''}>${x.xpDelta ? (x.xpDelta > 0 ? '−' : '+') + shortXP(Math.abs(x.xpDelta)) : ''}</td></tr>`);
     if (x.why && x.to === x.from) notes.push(`${SLOT_NAME[sl]}: ${esc(x.why)}`);
   }
   return `<div><h3>${TROOP_ICON[s.troop]} ${setName(s, i)} <span class="muted">${s.kind === 'main' ? 'Main' : 'Secondary'}</span></h3>

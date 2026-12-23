@@ -128,3 +128,9 @@
 - The plan names main pieces that are ready to ascend now (+100 M10) but would not be after it.
 - The limit of 2,000 level steps now follows the number of pieces, so the plan is not cut short with more than 5 sets.
 - Plan tables: level and mastery wrap on phones with large text, where the XP column was cut off.
+
+## 2026-12-23 — v2026-12-23.9
+
+- Plan tables: XP is only informative, so it is short (11.1k; exact value in the tooltip), small and grey, in a narrower column.
+- On phones the desktop column widths no longer apply, so each piece fits one line with large text too.
+- New levels and mastery in the plan are green when they go up and red when they go down (the colours were on the XP before v2026-12-23.7).
