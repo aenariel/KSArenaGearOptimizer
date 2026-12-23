@@ -5,7 +5,7 @@
 - Engine (`core.js`): XP table (checks 73,320 and 42,570), conquest/expedition formulas, greedy over the whole XP pool with a log objective, reforge list, hammers by value per hammer (main mythic sets at +20 or more; helm/boots first when the account starts rallies; stops when the next step doesn't fit and reports how many are missing), sensitivity at expedition values ×0.5 and ×1.5.
 - Rules applied automatically: +100 pieces kept, mastered pieces stay at +20 or more, main helm/boots keep their XP when the account starts rallies; locks and min/max per piece.
 - Page: profiles in localStorage (key `ksgear.v1`, kept from the KSGear preview so saved data loads), export/import, Apply with up to 20 undo snapshots, light/dark theme, two-tap delete (artifact viewer blocks confirm()).
-- Data: epic pieces = 0.6 × mythic (confirmed only on the epic archer helm); default expedition values from Pingu #2116 reports, cavalry and archer lethality estimated.
+- Data: epic pieces = 0.6 × mythic (confirmed only on the epic archer helm); default expedition values from one account's reports, cavalry and archer lethality estimated.
 - Checked at 390 px with normal and large text in both themes; 5 Node tests pass.
 - Left for later: rates from battle reports, hero/skill database (Alcar warning).
 
@@ -22,8 +22,8 @@
 
 ## 2026-12-21 — v2026-12-21.2
 
-- `data/heroes.json`: 37 heroes (Gen 1–8) with max conquest stats, troop, generation and rarity. Source kingshotguide.com hero pages; Zoe, Rosa, Forrest match in-game; Marlin and Eric from Pedro's screens.
-- Hero stats model from Pedro's screens: stats = max × (P[stars-tier] + 0.00274 × (level + 4)), same factor for attack, defence and HP. P table in `gear-data.json` (3★ T0–T3, 4★ T0–T1, 5★ from Forrest). No star/tier table is published on the web.
+- `data/heroes.json`: 37 heroes (Gen 1–8) with max conquest stats, troop, generation and rarity. Source kingshotguide.com hero pages; Zoe, Rosa, Forrest match in-game; Marlin and Eric from in-game screens.
+- Hero stats model from in-game screens: stats = max × (P[stars-tier] + 0.00274 × (level + 4)), same factor for attack, defence and HP. P table in `gear-data.json` (3★ T0–T3, 4★ T0–T1, 5★ from Forrest). No star/tier table is published on the web.
 - Per set: hero picked from the list (fills troop and default role) and stats mode: Calculate (stars, tier, level), Current attack (one number, defence and HP follow), Manual (old totals; existing sets migrate to Manual). Unlisted heroes use Manual.
 - Apply updates the current attack (Current attack mode) or the totals (Manual); Calculate needs nothing.
 - Tests: Eric 3★ T0 at levels 1 and 80, Marlin 3★ T2, Forrest 5★ at levels 1 and 65 all within 0.5%. 7 tests pass.
@@ -37,13 +37,13 @@
 
 ## 2026-12-21 — v2026-12-21.4
 
-- Star/tier table replaced by a formula (Pedro: no per-account reference values). P(s, t) = step1 × [7 × (1 + (g^(s−1) − 1)/(g − 1)) + (t + 0.1 if t ≥ 2) × g^(s−1)], step1 0.01352, g 1.404; plus (level + 4)/365. Fitted to 15 preview points from 1★ to 5★ (Helga 1★, Saul 2★, Rosa/Zoe/Marlin/Jaeger/Hilde 3★, Rosa/Zoe/Sophia/Yeonwoo 4★, Forrest 5★): max error 0.23%; 5★ L80 = max. Checks kept in `gear-data.json` and tested.
-- Yeonwoo/Amane stats were swapped on kingshotguide.com; Yeonwoo fixed from Pedro's preview, Amane unverified.
+- Star/tier table replaced by a formula (request: no per-account reference values). P(s, t) = step1 × [7 × (1 + (g^(s−1) − 1)/(g − 1)) + (t + 0.1 if t ≥ 2) × g^(s−1)], step1 0.01352, g 1.404; plus (level + 4)/365. Fitted to 15 preview points from 1★ to 5★ (Helga 1★, Saul 2★, Rosa/Zoe/Marlin/Jaeger/Hilde 3★, Rosa/Zoe/Sophia/Yeonwoo 4★, Forrest 5★): max error 0.23%; 5★ L80 = max. Checks kept in `gear-data.json` and tested.
+- Yeonwoo/Amane stats were swapped on kingshotguide.com; Yeonwoo fixed from an in-game preview, Amane unverified.
 - 5★ has only tier 0 in the selector.
 
 ## 2026-12-21 — v2026-12-21.5
 
-- Default expedition values: archer lethality 0.8 → 0.73 and cavalry lethality 0.5 → 0.18, from Pingu #2116 bear damage shares (archers ~78%, cavalry ~19%) with the archers' total lethality (433%) taken for both (balanced stats, no typed numbers — Pedro's choice). Existing profiles change only with "Use default values".
+- Default expedition values: archer lethality 0.8 → 0.73 and cavalry lethality 0.5 → 0.18, from one account's bear damage shares (archers ~78%, cavalry ~19%) with the archers' total lethality (433%) taken for both (balanced stats, no typed numbers — a choice). Existing profiles change only with "Use default values".
 
 ## 2026-12-21 — v2026-12-21.6
 
@@ -71,7 +71,7 @@
 
 - XP counted in steps of 10, as the game's materials give: a piece at level L holds ceil10(cumulative cost) (in-game: cavalry chest +26 shows 5/140, 1,885 needed, 1,890 held). Pool, level costs and plan deltas use the held XP, so every cost is a multiple of 10; total 0→+100 unchanged (73,320).
 - Test added for that chest: 228 defence, 1,140 HP, +24.10% cavalry health at +26, M0.
-- Widgets left for a future version (Pedro): Jabel's Banner of Faith Lv1 gives +60 / +60 / +600 (2.70% of her max stats), which explained most of her mismatch.
+- Widgets left for a future version: Jabel's Banner of Faith Lv1 gives +60 / +60 / +600 (2.70% of her max stats), which explained most of her mismatch.
 
 ## 2026-12-22 — v2026-12-22.1
 
@@ -93,3 +93,11 @@
 
 - Red pieces keep their level by default: community sources agree that XP in red gear can't be taken back, while XP in mythic pieces can be moved later. New account option "Spend spare XP on red gear" (off; shown when the account has red pieces): red pieces then take at most the spare XP, never XP freed from other pieces. A minimum typed above the current level is still honoured.
 - Expedition values unchanged: a web search (guides, kingshotoptimizer.com) gives the same order (infantry health, archer lethality, cavalry lethality) and similar ratios, except infantry lethality, where the PvP reports are preferred.
+
+## 2026-12-23 — v2026-12-23.4
+
+- Expedition values typed per account replaced by one formula for every account: gain = 5 × troop share × ln(growth of the total bonus). Share: lethality = √(march share) × base attack (1 : 3 : 4), health = march share, on a standard 50/20/30 march. Total bonus = 300% fixed + what the set's own pieces give.
+- Base bonus tested at 200, 300 and 450%: targets move by at most about 5 levels, so no account stats are needed.
+- Against three PvP reports the formula fits archers within about 5 points, gives cavalry too little (32–38% against 41–45%) and infantry too much.
+- Expedition card: explanation only. Old typed values stay stored, unused. "Copy hero totals" moved to the Account card.
+- Account and player names removed from the page, data, tests and log.

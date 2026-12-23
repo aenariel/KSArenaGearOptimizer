@@ -51,7 +51,7 @@
       "total0to100": 73320,
       "total0to85": 42570
     },
-    "source": "In-game, Pinga #2116 (per-level costs seen up to L93 = 2100); 0->85 matches the 42,570 reforge refund; 0->100 matches the community total",
+    "source": "In-game (per-level costs seen up to L93 = 2100); 0->85 matches the 42,570 reforge refund; 0->100 matches the community total",
     "date": "2026-12"
   },
   "maxLevel": {
@@ -77,19 +77,19 @@
   },
   "levelBonus": {
     "value": 0.02,
-    "source": "In-game formula, verified on Pingu #2116 and Pinga #2116; GDKP +100 = 3x +0",
+    "source": "In-game formula, verified on two accounts; GDKP +100 = 3x +0",
     "date": "2026-12"
   },
   "masteryBonus": {
     "value": 0.1,
-    "source": "In-game formula, verified on three pieces (Pingu #2116)",
+    "source": "In-game formula, verified on three pieces",
     "date": "2026-12"
   },
   "expedition": {
     "note": "Mythic expedition stat (lethality on helm/boots, health on gloves/chest) = (base + perLevel*L) * (1 + masteryBonus*M), in percentage points",
     "base": 15,
     "perLevel": 0.35,
-    "source": "In-game, verified on Pingu #2116 (62.65 / 80 / 85%)",
+    "source": "In-game, verified (62.65 / 80 / 85%)",
     "date": "2026-12"
   },
   "mythicBases": {
@@ -97,7 +97,7 @@
     "infantry": {
       "atk": {
         "value": 115,
-        "source": "In-game (Pingu #2116) and GDKP guide",
+        "source": "In-game and GDKP guide",
         "date": "2026-12"
       },
       "def": {
@@ -107,7 +107,7 @@
       },
       "hp": {
         "value": 1125,
-        "source": "In-game (Pingu #2116) and GDKP guide",
+        "source": "In-game and GDKP guide",
         "date": "2026-12"
       }
     },
@@ -207,50 +207,24 @@
       "def": 0.5,
       "hp": 1
     },
-    "source": "Pedro's method (kingshot skill, gear-optimization)",
+    "source": "Method choice",
     "date": "2026-12"
   },
-  "defaultRates": {
-    "note": "Default expedition values (arena % per expedition point) for new profiles. Measured = from PvP battle reports with r = 5 x s / (1 + B), W = 1.",
-    "infantry": {
-      "leth": {
-        "value": 0.12,
-        "source": "Measured, Pingu #2116 report 4/12 (Pinga gave 0.04-0.2)",
-        "date": "2026-12"
-      },
-      "hp": {
-        "value": 0.6,
-        "source": "Measured, Pingu #2116 (Pinga gave 0.4-1.2)",
-        "date": "2026-12"
-      }
-    },
-    "cavalry": {
-      "leth": {
-        "value": 0.18,
-        "source": "Bear, Pingu #2116 (Dec 2026): cavalry ~19% of damage, total lethality taken equal to the archers' (433%, balanced stats) -> 5 x 0.19 / 5.33",
-        "date": "2026-12"
-      },
-      "hp": {
-        "value": 0.25,
-        "source": "Measured, Pingu #2116 (Pinga gave 0-0.5)",
-        "date": "2026-12"
-      }
-    },
-    "archer": {
-      "leth": {
-        "value": 0.73,
-        "source": "Bear, Pingu #2116 (Dec 2026): archers ~78% of damage, archer lethality total 433% -> 5 x 0.78 / 5.33",
-        "date": "2026-12"
-      },
-      "hp": {
-        "value": 0.33,
-        "source": "Measured, Pingu #2116 (Pinga gave 0-0.46)",
-        "date": "2026-12"
-      }
-    }
+  "expeditionFormula": {
+    "note": "Gain of a main set's expedition stat, in arena points (1 = +1% on one hero stat) = weight x share x 100 x ln(growth of the troop's total bonus), total bonus = 100 + baseBonus + what the set's own pieces give. Share: lethality = sqrt(march share) x base attack, normalised; health = march share. Same constants for every account.",
+    "weight": 5,
+    "weightSource": "Five arena heroes; expedition and arena are taken as worth the same (a choice, not a measurement)",
+    "march": { "infantry": 50, "cavalry": 20, "archer": 30 },
+    "marchSource": "Standard rally ratio in community guides",
+    "baseAttack": { "infantry": 1, "cavalry": 3, "archer": 4 },
+    "baseAttackSource": "Community (kingshotguides.com: 243 / 730 / 974 at T6)",
+    "baseBonus": 300,
+    "baseBonusSource": "Bonus Overview, one account (Dec 2026): lethality and health 284-314% before heroes. 200-450% moves targets by at most about 5 levels",
+    "check": "Three PvP reports: archers 45-53% of kills (formula 50-52%), cavalry 41-45% (32-38%), infantry 3-12% (12-18%)",
+    "date": "2026-12"
   },
   "heroProgression": {
-    "note": "Hero conquest stats (no gear, no widget) = max x (P(stars, tier) + levelSlope x (level + levelOffset)); same factor for attack, defence and health. P(s, t) = step1 x [stepsPerStar x (1 + (g^(s-1) - 1)/(g - 1)) + (t + (t >= 2 ? tier2Bump : 0)) x g^(s-1)], with g = stepGrowth. Fitted to Pedro's Promotion Previews (checks below), max error 0.23%; 5* L80 gives exactly 1 (the max).",
+    "note": "Hero conquest stats (no gear, no widget) = max x (P(stars, tier) + levelSlope x (level + levelOffset)); same factor for attack, defence and health. P(s, t) = step1 x [stepsPerStar x (1 + (g^(s-1) - 1)/(g - 1)) + (t + (t >= 2 ? tier2Bump : 0)) x g^(s-1)], with g = stepGrowth. Fitted to in-game Promotion Previews (checks below), max error 0.23%; 5* L80 gives exactly 1 (the max).",
     "step1": {
       "value": 0.01352,
       "source": "Fit to checks (Helga 1* step 0.01351)",

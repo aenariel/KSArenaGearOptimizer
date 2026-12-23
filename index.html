@@ -90,7 +90,7 @@ pre.log { font-size: 0.75rem; white-space: pre-wrap; color: var(--muted); margin
 <script src="core.js"></script>
 <script>
 'use strict';
-const VERSION = '2026-12-23.3';
+const VERSION = '2026-12-23.4';
 const STORE_KEY = 'ksgear.v1';
 const C = window.KSGearCore;
 const TROOP_ICON = { infantry: '🛡️', cavalry: '🐎', archer: '🏹' };
@@ -125,11 +125,6 @@ document.addEventListener('toggle', e => {
   safeSet(CARDS_KEY, JSON.stringify(cardOpen));
 }, true);
 function note(m) { noteMsg = m; }
-const DEFAULT_NOTE = 'Default values (Dec 2026): infantry lethality and all health from Pingu #2116 PvP reports; archer and cavalry lethality from Pingu #2116 bear damage shares, assuming balanced stats.';
-function setDefaultRates(p) {
-  for (const t of C.TROOPS) for (const k of ['leth', 'hp']) p.rates[t][k] = DATA.defaultRates[t][k].value;
-  p.ratesNote = DEFAULT_NOTE;
-}
 
 // ---------- theme ----------
 function applyTheme(t) { document.documentElement.setAttribute('data-theme', t); }
@@ -158,7 +153,7 @@ function render() {
   const p = active();
   let h = '';
   if (noteMsg) h += `<div class="card err">⚠️ ${esc(noteMsg)}</div>`;
-  h += `<div class="grid">${profileCard(p)}${p ? accountCard(p) + ratesCard(p) : ''}</div>`;
+  h += `<div class="grid">${profileCard(p)}${p ? accountCard(p) + expeditionCard() : ''}</div>`;
   if (p) {
     h += setsCard(p);
     h += `<div class="card"><div class="btns"><button class="primary" data-act="run">▶️ Optimise</button></div></div>`;
@@ -183,6 +178,7 @@ function profileCard(p) {
 
 const hasRed = p => p.sets.some(s => C.SLOTS.some(sl => s.pieces[sl].rarity === 'red'));
 function accountCard(p) {
+  const others = store.profiles.filter(x => x.id !== p.id);
   return card('account', '🏰 Account', `
   <div class="row">
     <label class="f">Name<input type="text" data-k="name" value="${esc(p.name)}"></label>
@@ -194,22 +190,19 @@ function accountCard(p) {
     ${hasRed(p) ? `<label class="f">🟡 Spare mythic gear (for mastery 11+)<input type="number" inputmode="numeric" min="0" data-k="mythicGear" data-num="int" value="${v(p.mythicGear)}"></label>` : ''}
   </div>
   <label class="chk"><input type="checkbox" data-k="leadsRallies"${p.leadsRallies ? ' checked' : ''}> 🐻 This account starts bear rallies (keeps main helm/boots XP, hammers to helm/boots first)</label>
-  ${hasRed(p) ? `<label class="chk" style="margin-top:.5rem"><input type="checkbox" data-k="redXP"${p.redXP ? ' checked' : ''}> 🔴 Spend spare XP on red gear (can't be taken back; off = red pieces keep their level)</label>` : ''}`, true);
+  ${hasRed(p) ? `<label class="chk" style="margin-top:.5rem"><input type="checkbox" data-k="redXP"${p.redXP ? ' checked' : ''}> 🔴 Spend spare XP on red gear (can't be taken back; off = red pieces keep their level)</label>` : ''}
+  ${others.length ? `<div class="row" style="margin-top:.6rem"><label class="f">📋 Copy hero totals from ${sel('', others.map(x => [x.id, esc(x.name)]), '', 'id="copyfrom"')}</label><button data-act="copytotals">Copy</button></div>` : ''}`, true);
 }
 
-function ratesCard(p) {
-  const others = store.profiles.filter(x => x.id !== p.id);
-  let rows = '';
-  for (const t of C.TROOPS) rows += `<tr><td>${TROOP_ICON[t]} ${t}</td>
-    <td><input type="number" step="0.01" inputmode="decimal" data-rate="${t}" data-stat="leth" value="${v(p.rates[t].leth)}"></td>
-    <td><input type="number" step="0.01" inputmode="decimal" data-rate="${t}" data-stat="hp" value="${v(p.rates[t].hp)}"></td></tr>`;
+function expeditionCard() {
   return card('rates', '⚔️ Expedition value', `
-  <p class="muted">Each piece also gives your troops lethality (helm, boots) or health (gloves, chest) in marches. These values say how much that is worth against arena stats: a value of 0.5 means 1 point of that troop's lethality or health (e.g. 62.6% → 63.6%) is worth the same as +0.5% on one arena hero's stat. 0 = expedition doesn't matter; higher = it matters more. Used only for main sets.</p>
-  <table><tr><th>Troop</th><th>Lethality</th><th>Health</th></tr>${rows}</table>
-  ${p.ratesNote ? `<p class="muted">ℹ️ ${esc(p.ratesNote)}</p>` : ''}
-  <div class="btns" style="margin-top:.5rem"><button data-act="defrates">↺ Use default values</button></div>
-  ${others.length ? `<div class="row" style="margin-top:.5rem"><label class="f">📋 Copy from ${sel('', others.map(x => [x.id, esc(x.name)]), '', 'id="copyfrom"')}</label></div>
-  <div class="btns"><button data-act="copyrates">Copy rates</button><button data-act="copytotals">Copy hero totals</button></div>` : ''}`, false);
+  <p class="muted">Helm and boots also give your troops lethality, gloves and chest give them health, in the marches a main set leads. The plan weighs that against arena stats with one formula for every account:</p>
+  <ul class="muted">
+    <li>🗡️ Lethality counts by each troop's part of the damage: archers most, then cavalry, then infantry.</li>
+    <li>❤️ Health counts by each troop's part of a standard 50/20/30 march: infantry most.</li>
+    <li>📉 The more bonus a set already gives, the less each new point is worth.</li>
+  </ul>
+  <p class="muted">Secondary sets count only for the arena.</p>`, false);
 }
 
 function setsCard(p) {
@@ -358,14 +351,15 @@ function resultCard(p) {
   }
   // sensitivity
   const sens = r.pieces.filter(x => x.range[0] !== x.range[1]);
-  h += `<h3>🎚️ Sensitivity</h3><p class="muted">Targets with every rate at −50% and +50%.</p>`;
+  h += `<h3>🎚️ Sensitivity</h3><p class="muted">Targets if expedition were worth half, or half as much again.</p>`;
   h += sens.length ? `<ul>${sens.map(x => `<li>${pn(x)}: +${x.range[0]} to +${x.range[1]} (plan +${x.to})</li>`).join('')}</ul>` : `<p class="muted">No piece moves.</p>`;
   // assumptions
   const asum = [];
   if (r.pieces.some(x => x.rarity === 'epic')) asum.push('Epic pieces = 0.6 × mythic. Seen in-game only on the epic archer helm; the other slots and the epic expedition gain per level are derived.');
   if (r.redGates.length) asum.push('Red gear: stats checked in-game on one archer helm (+20, M11); XP, Mithril and mythic gear costs come from community tables, not checked in-game.');
   if (hasHeroImbuement(sets)) asum.push(IMBUE_NOTE);
-  if (p.ratesNote) asum.push(p.ratesNote);
+  asum.push('Expedition and arena are taken as worth the same. The formula gives cavalry somewhat less, and infantry somewhat more, than battle reports show.');
+  if (p.totalsNote) asum.push(p.totalsNote);
   if (p.history.length) asum.push('Hero totals after an Apply are calculated, not read from the game: correct them when other upgrades change your heroes.');
   if (asum.length) h += `<h3>📝 Assumptions</h3><ul>${asum.map(a => `<li>${esc(a)}</li>`).join('')}</ul>`;
   h += `<div class="btns" style="margin-top:.6rem"><button class="primary" data-act="apply">✅ Apply</button>
@@ -390,9 +384,6 @@ document.addEventListener('input', e => {
     if (el.type === 'checkbox') p[el.dataset.k] = el.checked;
     else if (el.dataset.num) p[el.dataset.k] = num(el) == null ? 0 : Math.max(0, Math.floor(num(el)));
     else p[el.dataset.k] = el.value;
-  } else if (el.dataset.rate) {
-    p.rates[el.dataset.rate][el.dataset.stat] = num(el);
-    p.ratesNote = '';
   } else if (el.dataset.tot) {
     p.sets[+el.dataset.set].totals[el.dataset.tot] = num(el);
   } else if (el.dataset.actHero) {
@@ -445,7 +436,6 @@ document.addEventListener('click', e => {
   if (wasPending && (wasPending === act || wasPending === act + b.dataset.set)) pending = wasPending;
   if (act === 'newprof') {
     const q = C.newProfile('Account ' + (store.profiles.length + 1));
-    setDefaultRates(q);
     store.profiles.push(q); store.activeId = q.id; result = null;
   } else if (act === 'dupprof') {
     const q = JSON.parse(JSON.stringify(p)); q.id = C.newProfile().id; q.name = p.name + ' (copy)'; q.history = [];
@@ -466,24 +456,18 @@ document.addEventListener('click', e => {
     const s = p.sets[+b.dataset.set];
     if (pending !== 'delset' + b.dataset.set) { pending = 'delset' + b.dataset.set; note(`Tap Remove again to remove the set "${s.hero || 'Set ' + (+b.dataset.set + 1)}".`); render(); return; }
     p.sets.splice(+b.dataset.set, 1); result = null; pending = null;
-  } else if (act === 'copyrates' || act === 'copytotals') {
+  } else if (act === 'copytotals') {
     const src = store.profiles.find(x => x.id === document.getElementById('copyfrom').value);
     if (!src) return;
     const today = new Date().toISOString().slice(0, 10);
-    if (act === 'copyrates') {
-      p.rates = JSON.parse(JSON.stringify(src.rates));
-      p.ratesNote = `Rates copied from ${src.name} on ${today}.`;
-    } else {
-      let n = 0;
-      for (const s of p.sets) {
-        const m = src.sets.find(x => x.troop === s.troop && x.kind === s.kind && x.arena);
-        if (m && s.arena) { s.totals = { ...m.totals }; s.role = m.role; n++; }
-      }
-      note(n ? `Hero totals copied for ${n} set(s) from ${src.name} (matched by troop and set type).` : `No matching sets in ${src.name}.`);
-      if (n) p.ratesNote = (p.ratesNote ? p.ratesNote + ' ' : '') + `Hero totals for ${n} set(s) copied from ${src.name} on ${today}.`;
+    let n = 0;
+    for (const s of p.sets) {
+      const m = src.sets.find(x => x.troop === s.troop && x.kind === s.kind && x.arena);
+      if (m && s.arena) { s.totals = { ...m.totals }; s.role = m.role; n++; }
     }
+    note(n ? `Hero totals copied for ${n} set(s) from ${src.name} (matched by troop and set type).` : `No matching sets in ${src.name}.`);
+    if (n) p.totalsNote = `Hero totals for ${n} set(s) copied from ${src.name} on ${today}.`;
   } else if (act === 'cancel') { result = null; note('Plan discarded. Nothing was saved.'); }
-  else if (act === 'defrates') { setDefaultRates(p); result = null; }
   else if (act === 'run') { run(); }
   else if (act === 'apply') {
     if (!result || !result.ok) return;

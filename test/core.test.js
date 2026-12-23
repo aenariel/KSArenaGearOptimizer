@@ -14,7 +14,7 @@ test('XP table matches the in-game checks', () => {
   assert.strictEqual(C.xpStep(data, 26), 140);
 });
 
-test('piece formulas match the screens (Pingu #2116)', () => {
+test('piece formulas match the screens', () => {
   assert.strictEqual(Math.round(C.pieceConquest(data, 'infantry', 'gloves', 'mythic', 100, 6).hp), 5400);
   // Formula gives 4252.5; the game shows 4251 (its own rounding).
   assert.ok(Math.abs(C.pieceConquest(data, 'infantry', 'helm', 'mythic', 85, 4).hp - 4251) <= 2);
@@ -29,7 +29,6 @@ test('piece formulas match the screens (Pingu #2116)', () => {
 function sample() {
   const p = C.newProfile('test');
   p.xp = 20000; p.hammers = 45; p.leadsRallies = true;
-  for (const t of C.TROOPS) p.rates[t] = { leth: 0.5, hp: 0.5 };
   const main = C.newSet('archer', 'main'); main.hero = 'Marlin'; main.role = 'damage'; main.statsMode = 'manual';
   main.totals = { atk: 6000, def: 4500, hp: 40000 };
   main.pieces.helm = { rarity: 'mythic', level: 60, mastery: 2, lock: false, min: null, max: null };
@@ -59,12 +58,11 @@ test('optimiser keeps the rules and spends the pool', () => {
   assert.strictEqual(used + r.hammersLeft, p.hammers);
 });
 
-test('missing rates and totals are reported, not filled in', () => {
+test('missing totals are reported, not filled in', () => {
   const p = sample();
-  p.rates.archer.leth = null; p.sets[1].totals.hp = null;
+  p.sets[1].totals.hp = null;
   const r = C.optimise(data, p);
   assert.ok(!r.ok);
-  assert.ok(r.errors.some(e => e.includes("archer lethality")));
   assert.ok(r.errors.some(e => e.includes('HP total')));
 });
 
@@ -76,7 +74,11 @@ test('apply then undo restores the profile', () => {
   assert.strictEqual(q.history.length, 1);
   const r2 = C.optimise(data, q);
   assert.ok(r2.ok);
-  assert.ok(r2.pieces.every(x => x.to === x.from || Math.abs(x.to - x.from) <= 1), 'second run is stable');
+  // New mastery makes a piece worth a little more XP, so targets may shift by a level or two.
+  assert.ok(r2.pieces.every(x => Math.abs(x.to - x.from) <= 2), 'second run is stable');
+  const p0 = sample(); p0.hammers = 0;
+  const q0 = C.applyPlan(data, p0, C.optimise(data, p0), '2026-12-14');
+  assert.ok(C.optimise(data, q0).pieces.every(x => x.to === x.from), 'without hammers the second run changes nothing');
   const u = C.undoApply(q);
   assert.deepStrictEqual({ ...u, history: undefined }, { ...p, history: undefined });
 });
@@ -181,12 +183,30 @@ test('red gear is kept unless the account spends XP on it', () => {
 test('red gear takes only spare XP, never XP freed from other pieces', () => {
   const p = sample();
   for (const s of C.SLOTS) p.sets[1].pieces[s].level = 85; // XP that could be freed
-  p.xp = 15000; p.redXP = true; p.rates.archer.leth = 5;
+  p.xp = 15000; p.redXP = true;
+  // Expedition worth 10x, so the red helm would want far more than the spare XP.
+  const heavy = { ...data, expeditionFormula: { ...data.expeditionFormula, weight: 50 } };
   p.sets[0].pieces.helm = { rarity: 'red', level: 20, mastery: 11, lock: false, min: null, max: null };
-  const spent = () => C.optimise(data, p).pieces.find(x => x.setIndex === 0 && x.slot === 'helm').xpDelta;
+  const spent = () => C.optimise(heavy, p).pieces.find(x => x.setIndex === 0 && x.slot === 'helm').xpDelta;
   assert.ok(spent() > 0 && spent() <= 15000, String(spent()));
   p.sets[0].pieces.helm.min = 24;
   assert.ok(spent() <= 15000, String(spent()));
   p.sets[0].pieces.helm.min = null; p.xp = 0;
   assert.strictEqual(spent(), 0);
+});
+
+test('expedition formula: shares, falling gain, and old profiles keep their typed values', () => {
+  const sh = (t, k) => +C.expeditionShare(data, t, k).toFixed(2);
+  assert.deepStrictEqual(C.TROOPS.map(t => sh(t, 'leth')), [0.17, 0.32, 0.52]);
+  assert.deepStrictEqual(C.TROOPS.map(t => sh(t, 'hp')), [0.5, 0.2, 0.3]);
+  const g = own => C.expeditionGain(data, 'archer', 'leth', own, 10);
+  assert.ok(g(0) > g(200));
+  // Two steps are worth the same as one step of the same total size.
+  assert.ok(Math.abs(g(0) + g(10) - C.expeditionGain(data, 'archer', 'leth', 0, 20)) < 1e-12);
+  const p = sample();
+  const before = C.optimise(data, p);
+  p.rates = { archer: { leth: 9, hp: 9 } }; p.ratesNote = 'old';
+  C.migrateStore({ profiles: [p] });
+  assert.deepStrictEqual(p.rates, { archer: { leth: 9, hp: 9 } });
+  assert.deepStrictEqual(C.optimise(data, p).pieces, before.pieces);
 });
