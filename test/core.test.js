@@ -28,7 +28,7 @@ test('piece formulas match the screens', () => {
 
 function sample() {
   const p = C.newProfile('test');
-  p.xp = 20000; p.hammers = 45; p.leadsRallies = true;
+  p.xp = 20000; p.hammers = 45;
   const main = C.newSet('archer', 'main'); main.hero = 'Marlin'; main.role = 'damage'; main.statsMode = 'manual';
   main.totals = { atk: 6000, def: 4500, hp: 40000 };
   main.pieces.helm = { rarity: 'mythic', level: 60, mastery: 2, lock: false, min: null, max: null };
@@ -48,7 +48,6 @@ test('optimiser keeps the rules and spends the pool', () => {
   assert.ok(r.ok, JSON.stringify(r.errors));
   const get = (si, sl) => r.pieces.find(x => x.setIndex === si && x.slot === sl);
   assert.strictEqual(get(0, 'gloves').to, 100, '+100 kept');
-  assert.ok(get(0, 'helm').to >= 60 && get(0, 'boots').to >= 60, 'leader helm/boots not lowered');
   const spent = r.pieces.reduce((a, x) => a + x.xpDelta, 0);
   assert.strictEqual(spent + r.xpLeft, p.xp, 'XP balances');
   assert.ok(r.xpLeft < C.xpStep(data, 0) || r.pieces.every(x => x.fixed || x.to >= 100 || C.xpStep(data, x.to) > r.xpLeft), 'nothing affordable left');
@@ -221,7 +220,7 @@ test('ascension: infantry gloves match the in-game preview', () => {
 
 test('ascension advice: what is missing, when to wait, and never in the plan', () => {
   const p = sample();
-  p.leadsRallies = false; p.hammers = 0; p.mythicGear = 0;
+  p.hammers = 0; p.mythicGear = 0;
   for (const s of C.SLOTS) p.sets[0].pieces[s] = { rarity: 'mythic', level: 100, mastery: 10, lock: false, min: null, max: null };
   p.sets[0].pieces.boots.level = 60;
   p.sets[0].totals = { atk: 9000, def: 9000, hp: 60000 };
@@ -244,7 +243,7 @@ test('ascension advice: what is missing, when to wait, and never in the plan', (
   r = C.optimise(data, p);
   assert.strictEqual(get('helm').ready, false); assert.strictEqual(get('helm').missing.gear, 1);
   // A better mastery step elsewhere: wait.
-  p.mythicGear = 3; p.leadsRallies = true;
+  p.mythicGear = 3;
   p.sets[0].pieces.boots = { ...p.sets[0].pieces.boots, level: 100, mastery: 9 };
   p.hammers = 90;
   r = C.optimise(data, p);
@@ -254,7 +253,7 @@ test('ascension advice: what is missing, when to wait, and never in the plan', (
 
 test('ascension advice may take hammers from steps worth less', () => {
   const p = sample();
-  p.leadsRallies = false; p.mythicGear = 3; p.hammers = 110;
+  p.mythicGear = 3; p.hammers = 110;
   // Infantry lethality is worth little next to archer lethality.
   p.sets[1].kind = 'main'; p.sets[1].arena = false;
   for (const s of C.SLOTS) {
@@ -286,4 +285,33 @@ test('mark as ascended updates the profile, and undo takes it back', () => {
   for (const k of C.STATS) assert.ok(Math.abs(after[k] - base[k]) < 1, 'the hero without gear stays the same');
   assert.ok(C.optimise(data, q).ok);
   assert.deepStrictEqual({ ...C.undoApply(q), history: undefined }, { ...p, history: undefined });
+});
+
+test('spend hammers off: same XP plan, no hammers spent', () => {
+  const p = sample();
+  p.hammers = 500;
+  delete p.spendHammers;
+  C.migrateStore({ profiles: [p] });
+  assert.strictEqual(p.spendHammers, true);
+  const on = C.optimise(data, p);
+  p.spendHammers = false;
+  const off = C.optimise(data, p);
+  assert.ok(on.hammerBuys.length > 0);
+  assert.deepStrictEqual(off.hammerBuys, []);
+  assert.strictEqual(off.hammersLeft, 500);
+  assert.deepStrictEqual(off.pieces.map(x => x.to), on.pieces.map(x => x.to));
+  assert.ok(off.pieces.every(x => x.mTo === x.mFrom));
+  assert.strictEqual(off.hammerNext.from, on.hammerBuys[0].from);
+  assert.ok(off.ascension.every(x => !x.ready));
+  assert.strictEqual(C.applyPlan(data, p, off, 'now').hammers, 500);
+});
+
+test('priority: more expedition weight favours main sets; old profiles stay balanced', () => {
+  const p = sample();
+  delete p.priority; p.leadsRallies = true;
+  C.migrateStore({ profiles: [p] });
+  assert.strictEqual(p.priority, 'balanced'); assert.strictEqual(p.leadsRallies, true, 'old value kept');
+  const main = pr => { p.priority = pr; return C.optimise(data, p).pieces.filter(x => x.setIndex === 0).reduce((t, x) => t + x.to, 0); };
+  const [a, b, e] = [main('arena'), main('balanced'), main('expedition')];
+  assert.ok(a < b && b < e, `${a} ${b} ${e}`);
 });

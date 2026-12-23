@@ -112,3 +112,11 @@
 ## 2026-12-23 — v2026-12-23.6
 
 - "Copy hero totals from" and the messages about a profile show its kingdom too, as the profile list does: accounts in different kingdoms can share a name.
+
+## 2026-12-23 — v2026-12-23.7
+
+- New account option "Spend hammers" (on by default, also for old profiles). Off: the plan moves only XP, keeps all hammers and just names the best next mastery step; the Ascension card says to wait.
+- Page layout reworked: one Account card (profile, XP, hammers, spare mythics, options; the rest under "Manage profiles"); piece fields in columns with their names once; hero stats, lock and limits folded; fewer icons and colours.
+- Plan: every set table has the same four rows, unchanged pieces show one grey value, reasons go below the table; hammers, red milestones, ascension and stats are short tables. The expedition explanation, assumptions, sensitivity and run log are under "How the plan decides".
+- Bear rally option removed: as a joiner the leader's stats count, so it cost arena and expedition value for a gain in one march only, and it was a yes/no for something that isn't. Hammers now go strictly by value per hammer. The old value stays stored, unused. Lock and limits can still protect a piece.
+- New account option "Priority": Arena (expedition counts half), Balanced (as before, default) or Expedition (double). It applies to XP, hammers and ascension advice. Half or double moves main sets by about 4 levels and secondary sets by up to 8.

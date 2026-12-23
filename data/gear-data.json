@@ -243,6 +243,8 @@
     "note": "Gain of a main set's expedition stat, in arena points (1 = +1% on one hero stat) = weight x share x 100 x ln(growth of the troop's total bonus), total bonus = 100 + baseBonus + what the set's own pieces give. Share: lethality = sqrt(march share) x base attack, normalised; health = march share. Same constants for every account.",
     "weight": 5,
     "weightSource": "Five arena heroes; expedition and arena are taken as worth the same (a choice, not a measurement)",
+    "priority": { "arena": 0.5, "balanced": 1, "expedition": 2 },
+    "prioritySource": "Account option that multiplies weight: a preference, not a measurement",
     "march": { "infantry": 50, "cavalry": 20, "archer": 30 },
     "marchSource": "Standard rally ratio in community guides",
     "baseAttack": { "infantry": 1, "cavalry": 3, "archer": 4 },
