@@ -156,7 +156,7 @@
     "conquestPerLevel": 0.03,
     "expeditionBase": 50,
     "expeditionPerLevel": 0.5,
-    "statSource": "In-game, #1130 archer helm +20 M11 (1,377 attack / 4,252 HP / 126.00% lethality); linear growth between levels agrees with kingshotoptimizer.com (75% at 150, 100% at 200) but only one level was seen in-game",
+    "statSource": "In-game at two levels: archer helm +20 M11 (1,377 attack / 4,252 HP / 126.00% lethality) and infantry gloves +1 M10 (908 defence / 6,816 HP / 101.00% health; the formula gives 909 / 6,817.5, the game seems to round down before mastery). Linear growth agrees with kingshotoptimizer.com (75% at 150, 100% at 200)",
     "xpTable": {
       "note": "XP to go from +R to +R+1. Milestone levels (gates) are reached with materials, not XP.",
       "segments": [
@@ -185,6 +185,35 @@
     "masteryGear": {
       "note": "Mastery M -> M+1 above 10 also costs (M+1-10) mythic gear pieces",
       "source": "Community (kingshotoptimizer.com forgehammer-costs); not checked in-game"
+    },
+    "ascension": {
+      "level": 100,
+      "mastery": 10,
+      "gear": 2,
+      "nearLevel": 85,
+      "note": "A mythic piece at this level and mastery becomes red +1 and keeps its mastery. The gear spent can be mythic pieces of any troop and slot. Red pieces can't be reforged, so the XP stays in the piece. nearLevel: from here the page already shows what is missing (a choice).",
+      "source": "In-game (Gear Ascension, Select Gear and Gear Reforge screens)",
+      "date": "2026-12"
+    },
+    "imbuements": {
+      "note": "Bonus at each milestone. Expedition ones go to the piece's troop type; hero ones to the wearer. Not counted in the plan.",
+      "atkSlots": [
+        { "level": 20, "mode": "expedition", "stat": "attack", "pct": 20 },
+        { "level": 40, "mode": "hero", "stat": "health", "pct": 7.5 },
+        { "level": 60, "mode": "expedition", "stat": "defence", "pct": 30 },
+        { "level": 80, "mode": "hero", "stat": "attack", "pct": 15 },
+        { "level": 100, "mode": "expedition", "stat": "attack", "pct": 50 }
+      ],
+      "defSlots": [
+        { "level": 20, "mode": "expedition", "stat": "defence", "pct": 20 },
+        { "level": 40, "mode": "hero", "stat": "health", "pct": 7.5 },
+        { "level": 60, "mode": "expedition", "stat": "attack", "pct": 30 },
+        { "level": 80, "mode": "hero", "stat": "defence", "pct": 15 },
+        { "level": 100, "mode": "expedition", "stat": "defence", "pct": 50 }
+      ],
+      "slots": { "helm": "atkSlots", "chest": "atkSlots", "gloves": "defSlots", "boots": "defSlots" },
+      "source": "Infantry gloves seen in-game (all five); the rest from kingshotoptimizer.com, which matches them",
+      "date": "2026-12"
     },
     "heroImbuementLevels": [40, 80],
     "date": "2026-12"

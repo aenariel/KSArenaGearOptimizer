@@ -210,3 +210,80 @@ test('expedition formula: shares, falling gain, and old profiles keep their type
   assert.deepStrictEqual(p.rates, { archer: { leth: 9, hp: 9 } });
   assert.deepStrictEqual(C.optimise(data, p).pieces, before.pieces);
 });
+
+test('ascension: infantry gloves match the in-game preview', () => {
+  const near = (a, b) => assert.ok(Math.abs(a - b) <= 2, `${a} vs ${b}`); // the game rounds down before mastery
+  const m = C.pieceConquest(data, 'infantry', 'gloves', 'mythic', 100, 10), r = C.pieceConquest(data, 'infantry', 'gloves', 'red', 1, 10);
+  near(m.def, 900); near(m.hp, 6750); near(r.def, 908); near(r.hp, 6816);
+  assert.strictEqual(+C.pieceExpedition(data, 'gloves', 'mythic', 100, 10).toFixed(2), 100);
+  assert.strictEqual(+C.pieceExpedition(data, 'gloves', 'red', 1, 10).toFixed(2), 101);
+});
+
+test('ascension advice: what is missing, when to wait, and never in the plan', () => {
+  const p = sample();
+  p.leadsRallies = false; p.hammers = 0; p.mythicGear = 0;
+  for (const s of C.SLOTS) p.sets[0].pieces[s] = { rarity: 'mythic', level: 100, mastery: 10, lock: false, min: null, max: null };
+  p.sets[0].pieces.boots.level = 60;
+  p.sets[0].totals = { atk: 9000, def: 9000, hp: 60000 };
+  let r = C.optimise(data, p);
+  const get = sl => r.ascension.find(x => x.slot === sl);
+  assert.ok(r.ok, JSON.stringify(r.errors));
+  assert.ok(r.ascension.every(x => x.setIndex === 0), 'main sets only');
+  assert.deepStrictEqual(get('helm').need, { hammers: 110, gear: 3 });
+  assert.deepStrictEqual(get('helm').missing, { xp: 0, hammers: 110, gear: 3 });
+  assert.strictEqual(get('helm').ready, false);
+  assert.strictEqual(+get('helm').exp.ascended.toFixed(2), 106.05);
+  assert.strictEqual(+get('helm').exp.gate.toFixed(2), 126);
+  assert.strictEqual(r.ascension[0].slot, 'helm', 'archer lethality before archer health');
+  p.hammers = 110; p.mythicGear = 3;
+  r = C.optimise(data, p);
+  assert.strictEqual(get('helm').ready, true);
+  assert.strictEqual(r.ascension.filter(x => x.ready).length, 1, 'gear and hammers for one piece only');
+  assert.strictEqual(r.pieces.find(x => x.setIndex === 0 && x.slot === 'helm').rarity, 'mythic');
+  p.mythicGear = 2;
+  r = C.optimise(data, p);
+  assert.strictEqual(get('helm').ready, false); assert.strictEqual(get('helm').missing.gear, 1);
+  // A better mastery step elsewhere: wait.
+  p.mythicGear = 3; p.leadsRallies = true;
+  p.sets[0].pieces.boots = { ...p.sets[0].pieces.boots, level: 100, mastery: 9 };
+  p.hammers = 90;
+  r = C.optimise(data, p);
+  assert.deepStrictEqual(get('gloves').hammersFirst, { setIndex: 0, slot: 'boots', from: 9 });
+  assert.strictEqual(get('boots').canMark, false);
+});
+
+test('ascension advice may take hammers from steps worth less', () => {
+  const p = sample();
+  p.leadsRallies = false; p.mythicGear = 3; p.hammers = 110;
+  // Infantry lethality is worth little next to archer lethality.
+  p.sets[1].kind = 'main'; p.sets[1].arena = false;
+  for (const s of C.SLOTS) {
+    p.sets[0].pieces[s] = { rarity: 'mythic', level: 100, mastery: 10, lock: false, min: null, max: null };
+    p.sets[1].pieces[s] = { rarity: 'mythic', level: 100, mastery: 10, lock: false, min: null, max: null };
+  }
+  p.sets[1].pieces.boots.mastery = 8;
+  p.sets[0].totals = { atk: 9000, def: 9000, hp: 60000 };
+  const r = C.optimise(data, p);
+  assert.strictEqual(r.hammersLeft, 20);
+  const helm = r.ascension.find(x => x.setIndex === 0 && x.slot === 'helm');
+  assert.deepStrictEqual(helm.skip, [{ setIndex: 1, slot: 'boots', from: 8, cost: 90 }]);
+  assert.strictEqual(helm.ready, true);
+});
+
+test('mark as ascended updates the profile, and undo takes it back', () => {
+  const p = sample();
+  p.mythicGear = 1;
+  assert.match(C.ascendPiece(data, p, 0, 'gloves', 'now').error, /mastery 10/);
+  Object.assign(p.sets[0].pieces.gloves, { mastery: 10, min: 90 });
+  assert.match(C.ascendPiece(data, p, 0, 'gloves', 'now').error, /2 mythic gear/);
+  p.mythicGear = 3;
+  const before = JSON.stringify(p), base = C.setBase(data, p.sets[0], C.setGear(data, p.sets[0])).base;
+  const q = C.ascendPiece(data, p, 0, 'gloves', 'now').profile;
+  assert.strictEqual(JSON.stringify(p), before, 'the original is not touched');
+  assert.deepStrictEqual(q.sets[0].pieces.gloves, { rarity: 'red', level: 1, mastery: 10, lock: false, min: null, max: null });
+  assert.strictEqual(q.mythicGear, 1);
+  const after = C.setBase(data, q.sets[0], C.setGear(data, q.sets[0])).base;
+  for (const k of C.STATS) assert.ok(Math.abs(after[k] - base[k]) < 1, 'the hero without gear stays the same');
+  assert.ok(C.optimise(data, q).ok);
+  assert.deepStrictEqual({ ...C.undoApply(q), history: undefined }, { ...p, history: undefined });
+});

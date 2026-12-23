@@ -101,3 +101,10 @@
 - Against three PvP reports the formula fits archers within about 5 points, gives cavalry too little (32–38% against 41–45%) and infantry too much.
 - Expedition card: explanation only. Old typed values stay stored, unused. "Copy hero totals" moved to the Account card.
 - Account and player names removed from the page, data, tests and log.
+
+## 2026-12-23 — v2026-12-23.5
+
+- Ascension card under the plan, for main mythic pieces at +85 or more: what is missing (XP, hammers, mythic gear), expedition stat now, at red +1 M11 and at +20, order, and whether hammers or XP do more elsewhere first. Advice only: the plan never ascends a piece, because it can't be undone.
+- "Mark as ascended" records it (red +1, 2 mythic gear less, typed totals and attack updated) and works the plan out again. Undo covers it.
+- "Spare mythic gear" is always shown and means pieces of any type that are not in a set.
+- Seen in-game: ascension costs 2 mythic pieces of any troop and slot, starts at +1, keeps mastery; red gear can't be reforged; infantry gloves +100 M10 → +1 M10 = 908 / 6,816 / 101.00% (formula 909 / 6,817.5 / 101%); the five imbuement bonuses of the infantry gloves match kingshotoptimizer.com.

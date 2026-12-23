@@ -90,7 +90,7 @@ pre.log { font-size: 0.75rem; white-space: pre-wrap; color: var(--muted); margin
 <script src="core.js"></script>
 <script>
 'use strict';
-const VERSION = '2026-12-23.4';
+const VERSION = '2026-12-23.5';
 const STORE_KEY = 'ksgear.v1';
 const C = window.KSGearCore;
 const TROOP_ICON = { infantry: '🛡️', cavalry: '🐎', archer: '🏹' };
@@ -187,7 +187,7 @@ function accountCard(p) {
   <div class="row">
     <label class="f">✨ Spare XP (total points)<input type="number" inputmode="numeric" min="0" data-k="xp" data-num="int" value="${v(p.xp)}"></label>
     <label class="f">🔨 Hammers<input type="number" inputmode="numeric" min="0" data-k="hammers" data-num="int" value="${v(p.hammers)}"></label>
-    ${hasRed(p) ? `<label class="f">🟡 Spare mythic gear (for mastery 11+)<input type="number" inputmode="numeric" min="0" data-k="mythicGear" data-num="int" value="${v(p.mythicGear)}"></label>` : ''}
+    <label class="f">🟡 Spare mythic gear (any type, not in a set)<input type="number" inputmode="numeric" min="0" data-k="mythicGear" data-num="int" value="${v(p.mythicGear)}"></label>
   </div>
   <label class="chk"><input type="checkbox" data-k="leadsRallies"${p.leadsRallies ? ' checked' : ''}> 🐻 This account starts bear rallies (keeps main helm/boots XP, hammers to helm/boots first)</label>
   ${hasRed(p) ? `<label class="chk" style="margin-top:.5rem"><input type="checkbox" data-k="redXP"${p.redXP ? ' checked' : ''}> 🔴 Spend spare XP on red gear (can't be taken back; off = red pieces keep their level)</label>` : ''}
@@ -298,6 +298,33 @@ function statsLine(s) {
   return { cls: 'muted', html: `Without gear: ${line(b.base)}<br>With gear: <b>${line(withG)}</b><br>Arena role: ${role} (from the hero's stats)${calc ? '<br>Calculated; not for heroes with a widget.' : ''}${unchecked ? `<br>⚠️ Max stats from a website, not checked in-game (${fmt(hero.max.atk)} / ${fmt(hero.max.def)} / ${fmt(hero.max.hp)}): compare with the hero's "At Max Level &amp; Stars".` : ''}${hasHeroImbuement([s]) ? '<br>⚠️ ' + IMBUE_NOTE : ''}` };
 }
 
+// Advice on ascending mythic pieces; "Mark as ascended" only records what was done in the game.
+function ascensionCard(p, r) {
+  if (!r.ascension.length) return '';
+  const a = DATA.red.ascension, sets = p.sets;
+  const pn = x => `${setName(sets[x.setIndex], x.setIndex)} ${SLOT_NAME[x.slot].toLowerCase()}`;
+  const pct = n => n.toFixed(2) + '%';
+  let h = `<p class="muted">Ascending alone adds about 1%. The gain comes from mastery ${a.mastery + 1} right after it, so count ${r.ascension[0].need.gear} spare mythic pieces: ${a.gear} to ascend and ${r.ascension[0].need.gear - a.gear} for the mastery.</p>
+  <p>⚠️ <b>Can't be undone:</b> red gear can't be reforged, so the ${fmt(r.ascension[0].lockedXP)} XP in the piece stays there. Pick the mythic pieces to spend one by one, not with Quick Select, and reforge their levels and mastery first.</p><ol>`;
+  for (const x of r.ascension) {
+    const miss = [];
+    if (x.missing.xp) miss.push(`${fmt(x.missing.xp)} XP`);
+    if (x.missing.hammers) miss.push(`${fmt(x.missing.hammers)} hammers`);
+    if (x.missing.gear) miss.push(`${x.missing.gear} mythic gear`);
+    const wait = [];
+    if (miss.length) wait.push('missing ' + miss.join(', '));
+    if (x.hammersFirst) wait.push(`hammers do more on ${pn(x.hammersFirst)} M${x.hammersFirst.from}→${x.hammersFirst.from + 1} first`);
+    const im = x.imbuement;
+    h += `<li><b>${pn(x)}</b> +${x.level} M${x.mastery}: ${x.ready ? '<b class="up">✅ worth ascending now</b>' : `⏳ wait: ${wait.join('; ')}`}.
+      ${x.ready && x.skip.length ? `<br>🔨 Put the hammers here instead of ${x.skip.map(b => `${pn(b)} M${b.from}→${b.from + 1}`).join(', ')}.` : ''}
+      <br>${x.expStat === 'leth' ? '🗡️ Lethality' : '❤️ Health'} ${pct(x.exp.now)} → <b>${pct(x.exp.ascended)}</b> with ${fmt(x.need.hammers)} hammers and ${x.need.gear} mythic gear.
+      <br><span class="muted">Then +${x.gate.level}: ${pct(x.exp.gate)} and +${im.pct}% ${sets[x.setIndex].troop} ${im.stat}, for ${fmt(x.xpToGate)} XP, ${x.gate.mithril} Mithril and ${x.gate.gear} mythic gear.${x.xpFirst ? ` XP does more on ${pn(x.xpFirst)} (+${x.xpFirst.level}) first.` : ''}</span>
+      ${x.canMark ? `<div class="btns" style="margin:.35rem 0"><button data-act="ascend" data-set="${x.setIndex}" data-slot="${x.slot}"${p.mythicGear < a.gear ? ' disabled' : ''}>🔴 Mark as ascended</button></div>${p.mythicGear < a.gear ? `<span class="muted">Enter the ${a.gear} pieces in Spare mythic gear to mark it.</span>` : ''}` : ''}</li>`;
+  }
+  h += `</ol><p class="muted">Mark as ascended only records it here, after you do it in the game: the piece becomes red +${DATA.red.minLevel} and ${a.gear} mythic gear are taken off. The milestone's own bonus is shown but not weighed. Costs after the ascension come from community tables.</p>`;
+  return card('ascension', '🔴 Ascension', h, true);
+}
+
 function resultCard(p) {
   const r = result;
   if (!r.ok) return `<div id="plan">${card('plan', '📋 Plan', `<p class="err">⚠️ Can't optimise yet:</p><ul>${r.errors.map(e => `<li>${esc(e)}</li>`).join('')}</ul>`, true)}</div>`;
@@ -356,7 +383,7 @@ function resultCard(p) {
   // assumptions
   const asum = [];
   if (r.pieces.some(x => x.rarity === 'epic')) asum.push('Epic pieces = 0.6 × mythic. Seen in-game only on the epic archer helm; the other slots and the epic expedition gain per level are derived.');
-  if (r.redGates.length) asum.push('Red gear: stats checked in-game on one archer helm (+20, M11); XP, Mithril and mythic gear costs come from community tables, not checked in-game.');
+  if (r.redGates.length) asum.push('Red gear: stats checked in-game on two pieces (+1 M10 and +20 M11); XP, Mithril and mythic gear costs come from community tables, not checked in-game.');
   if (hasHeroImbuement(sets)) asum.push(IMBUE_NOTE);
   asum.push('Expedition and arena are taken as worth the same. The formula gives cavalry somewhat less, and infantry somewhat more, than battle reports show.');
   if (p.totalsNote) asum.push(p.totalsNote);
@@ -364,10 +391,10 @@ function resultCard(p) {
   if (asum.length) h += `<h3>📝 Assumptions</h3><ul>${asum.map(a => `<li>${esc(a)}</li>`).join('')}</ul>`;
   h += `<div class="btns" style="margin-top:.6rem"><button class="primary" data-act="apply">✅ Apply</button>
     <button data-act="cancel">✖️ Cancel</button>
-    <button data-act="undo"${p.history.length ? '' : ' disabled'}>↩️ Undo last apply${p.history.length ? ' (' + p.history.length + ' saved)' : ''}</button></div>
+    <button data-act="undo"${p.history.length ? '' : ' disabled'}>↩️ Undo last change${p.history.length ? ' (' + p.history.length + ' saved)' : ''}</button></div>
     <p class="muted">Cancel discards the plan and keeps your data as it was. Apply saves the new levels, mastery, leftover XP, hammers and mythic gear (and your typed attack or totals, recalculated) in this profile.</p>
   <details><summary class="muted">🧾 Run log</summary><pre class="log">${esc(logLines.join('\n'))}</pre></details>`;
-  return `<div id="plan">${card('plan', '📋 Plan', h, true)}</div>`;
+  return `<div id="plan">${card('plan', '📋 Plan', h, true)}${ascensionCard(p, r)}</div>`;
 }
 
 // ---------- events ----------
@@ -474,13 +501,22 @@ document.addEventListener('click', e => {
     const q = C.applyPlan(DATA, p, result, new Date().toISOString());
     store.profiles[store.profiles.indexOf(p)] = q; result = null;
     note('Plan applied and saved. Next time, only update what changed in the game.');
+  } else if (act === 'ascend') {
+    const r = C.ascendPiece(DATA, p, +b.dataset.set, b.dataset.slot, new Date().toISOString());
+    if (r.error) note(r.error);
+    else {
+      store.profiles[store.profiles.indexOf(p)] = r.profile;
+      note(`Marked as ascended: now red +${DATA.red.minLevel}. The plan below was worked out again; "Undo last change" takes it back.`);
+      run();
+    }
   } else if (act === 'undo') {
     const q = C.undoApply(p);
     if (!q) return;
     store.profiles[store.profiles.indexOf(p)] = q; result = null;
-    note('Last apply undone.');
+    note('Last change undone.');
   }
   save(); render();
+  if (act === 'ascend') window.scrollTo({ top: 0, behavior: 'smooth' }); // the message is at the top
   if (act === 'run') { cardOpen.plan = true; const pd = document.querySelector('#plan details'); if (pd) pd.open = true; const el = document.getElementById('plan'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }
 });
 
