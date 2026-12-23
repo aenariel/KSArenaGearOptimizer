@@ -87,7 +87,7 @@ pre.log { font-size: 0.75rem; white-space: pre-wrap; color: var(--muted); margin
 <script src="core.js"></script>
 <script>
 'use strict';
-const VERSION = '2026-12-22.1';
+const VERSION = '2026-12-23.1';
 const STORE_KEY = 'ksgear.v1';
 const C = window.KSGearCore;
 const TROOP_ICON = { infantry: '🛡️', cavalry: '🐎', archer: '🏹' };
@@ -225,8 +225,8 @@ function setBlock(s, i) {
     rows += `<div class="piece r-${pc.rarity}"><div class="row">
         <span class="slot">${SLOT_ICON[sl]} ${SLOT_NAME[sl]}</span>
         <label class="f fr"><span><span class="dot"></span>Rarity</span> ${sel('', [['red', 'Red'], ['mythic', 'Mythic'], ['epic', 'Epic'], ['none', 'None']], pc.rarity, pa + ' data-pf="rarity"')}</label>
-        ${pc.rarity === 'none' ? '' : `<label class="f fn">Level<input type="number" inputmode="numeric" min="${l0}" max="${l1}" ${pa} data-pf="level" data-num="int" value="${pc.level}"></label>
-        ${hasMastery(pc.rarity) ? `<label class="f fn">Mastery<input type="number" inputmode="numeric" min="${m0}" max="${m1}" ${pa} data-pf="mastery" data-num="int" value="${pc.mastery}"></label>` : ''}
+        ${pc.rarity === 'none' ? '' : `<label class="f fn">Level (+)<input type="number" inputmode="numeric" min="${l0}" max="${l1}" ${pa} data-pf="level" data-num="int" value="${pc.level}"></label>
+        ${hasMastery(pc.rarity) ? `<label class="f fn">Mastery (Lv.)<input type="number" inputmode="numeric" min="${m0}" max="${m1}" ${pa} data-pf="mastery" data-num="int" value="${pc.mastery}"></label>` : ''}
 `}
       </div>${pc.rarity === 'none' ? '' : `<div class="sub">
       <label class="chk muted" title="Keep this piece as it is"><input type="checkbox" ${pa} data-pf="lock"${pc.lock ? ' checked' : ''}> 🔒 Lock</label>

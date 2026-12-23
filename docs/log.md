@@ -80,3 +80,7 @@
 - XP (501,050 for +1 to +100), milestone and mastery-gear costs from kingshotoptimizer.com, not checked in-game.
 - Archer bases refined: attack 182 → 182.2, HP 562 → 562.5.
 - Not included: the ascension itself and the hero imbuement bonuses at +40 and +80 (the page warns).
+
+## 2026-12-23 — v2026-12-23.1
+
+- Piece fields renamed to "Level (+)" and "Mastery (Lv.)", as on the game's gear icons ("Lv. 11" there is the mastery, "+20" the level).
