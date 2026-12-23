@@ -84,3 +84,7 @@
 ## 2026-12-23 — v2026-12-23.1
 
 - Piece fields renamed to "Level (+)" and "Mastery (Lv.)", as on the game's gear icons ("Lv. 11" there is the mastery, "+20" the level).
+
+## 2026-12-23 — v2026-12-23.2
+
+- Level and mastery fields take the width of their label, so "Mastery (Lv.)" stays on one line. On narrow cards (phone) the piece name has its own line and rarity, level and mastery share the next one.

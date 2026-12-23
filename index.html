@@ -34,7 +34,7 @@ details.item > summary { text-transform: none; letter-spacing: 0; font-size: 0.9
 details.item > summary .muted { font-weight: 400; margin-left: auto; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 0.75rem; align-items: start; margin-bottom: 0.75rem; }
 .grid > .card { margin: 0; }
-.pieces { display: block; }
+.pieces { display: block; container-type: inline-size; }
 @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; } }
 .card h3 { font-size: 0.98rem; margin: 0.2rem 0 0.5rem; }
 .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-end; margin-bottom: 0.5rem; }
@@ -52,8 +52,11 @@ button:disabled { opacity: 0.5; cursor: default; }
 .dot { display: inline-block; width: 0.8em; height: 0.8em; border-radius: 50%; background: var(--rar); vertical-align: -0.05em; margin-right: 0.25em; border: 1px solid rgba(0,0,0,0.25); }
 .piece .row { margin-bottom: 0.2rem; gap: 0.35rem; }
 .piece .slot { font-weight: 600; flex: 1 0 5.4rem; align-self: center; white-space: nowrap; }
-.piece label.fr { flex: 1 1 5.6rem; }
-.piece label.fn { flex: 0 1 3.7rem; min-width: 3.2rem; }
+.piece label.fr { flex: 1 1 5rem; }
+/* The label text sets the field's width, so it never breaks or overflows. */
+.piece label.fn { flex: 0 0 auto; min-width: 3.8rem; white-space: nowrap; }
+.piece label.fn input { width: 0; min-width: 100%; }
+@container (max-width: 21.4rem) { .piece .slot { flex-basis: 100%; } }
 .piece .sub { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.2rem 0.9rem; font-size: 0.85rem; }
 .piece .sub details.lim { flex: 1 1 8rem; }
 label.f.sm { flex: 1 1 5rem; }
@@ -87,7 +90,7 @@ pre.log { font-size: 0.75rem; white-space: pre-wrap; color: var(--muted); margin
 <script src="core.js"></script>
 <script>
 'use strict';
-const VERSION = '2026-12-23.1';
+const VERSION = '2026-12-23.2';
 const STORE_KEY = 'ksgear.v1';
 const C = window.KSGearCore;
 const TROOP_ICON = { infantry: '🛡️', cavalry: '🐎', archer: '🏹' };
