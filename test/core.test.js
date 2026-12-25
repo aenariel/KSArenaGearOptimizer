@@ -366,3 +366,9 @@ test('what counts: arena, PvP and bear; old profiles start with arena and PvP', 
   const none = plan(false, false, false);
   assert.strictEqual(none.ok, false); assert.match(none.errors.join(), /Tick at least one/);
 });
+
+test('the page loads core.js with its own version', () => {
+  const html = require('fs').readFileSync(require('path').join(__dirname, '../index.html'), 'utf8');
+  const version = html.match(/const VERSION = '([^']+)'/)[1];
+  assert.ok(html.includes(`<script src="core.js?v=${version}"></script>`), version);
+});

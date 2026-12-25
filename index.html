@@ -114,10 +114,11 @@ pre.log { font-size: 0.75rem; white-space: pre-wrap; overflow-wrap: anywhere; co
   </header>
   <div id="app"><p class="muted">Loading…</p></div>
 </main>
-<script src="core.js"></script>
+<!-- Same version as VERSION below, so a cached core.js is never used with a newer page. -->
+<script src="core.js?v=2026-12-25.2"></script>
 <script>
 'use strict';
-const VERSION = '2026-12-25.1';
+const VERSION = '2026-12-25.2';
 const STORE_KEY = 'ksgear.v1';
 const C = window.KSGearCore;
 const TROOP_ICON = { infantry: '🛡️', cavalry: '🐎', archer: '🏹' };

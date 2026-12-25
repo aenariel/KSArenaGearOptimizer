@@ -142,3 +142,7 @@
 - Bear shares from the community formula on a rally leader's march: lethality 3 / 28 / 69, health nothing.
 - The plan says when Arena is off, because secondary sets then get no XP. With no box ticked, it asks for one.
 - A piece whose stat counts nothing is never advised to ascend now.
+
+## 2026-12-25 — v2026-12-25.2
+
+- core.js is loaded with the page's version in its address. After v2026-12-25.1 a browser could keep the old core.js with the new page: the "What counts" boxes showed empty and Optimise did nothing. A test checks that both versions match.
