@@ -134,7 +134,13 @@
   }
   function newProfile(name) {
     return { schema: SCHEMA, id: 'p' + Math.random().toString(36).slice(2, 9), name: name || 'New account',
-      kingdom: '', priority: 'balanced', xp: 0, hammers: 0, mythicGear: 0, redXP: false, spendHammers: true, sets: [], history: [] };
+      kingdom: '', countArena: true, countPvp: true, countBear: false, xp: 0, hammers: 0, mythicGear: 0, redXP: false, spendHammers: true, sets: [], history: [] };
+  }
+  // What the plan counts. Older profiles start with arena and PvP, which is what they counted before.
+  function setCounts(p) {
+    if (p.countArena == null) p.countArena = true;
+    if (p.countPvp == null) p.countPvp = true;
+    if (p.countBear == null) p.countBear = false;
   }
   // Brings stored data up to the current schema without discarding anything.
   function migrateStore(store) {
@@ -146,7 +152,8 @@
       if (p.mythicGear == null) p.mythicGear = 0;
       if (p.redXP == null) p.redXP = false;
       if (p.spendHammers == null) p.spendHammers = true;
-      if (!p.priority) p.priority = 'balanced';
+      setCounts(p);
+      // p.priority (Arena, Balanced or Expedition, until v2026-12-23.9) is kept in old profiles but not used.
       // p.leadsRallies (bear rally option, until v2026-12-23.6) is kept in old profiles but not used.
       // p.rates and p.ratesNote (typed expedition values, until v2026-12-23.3) are kept in old profiles but not used.
       if (!p.sets) p.sets = [];
@@ -165,6 +172,7 @@
   function validate(data, p) {
     const errors = [];
     if (!p.sets.length) errors.push('No gear sets yet.');
+    if (!p.countArena && !p.countPvp && !p.countBear) errors.push('Tick at least one of Arena, PvP and Bear.');
     if (!isNum(p.xp) || p.xp < 0) errors.push('Spare XP must be a number ≥ 0.');
     if (!isNum(p.hammers) || p.hammers < 0) errors.push('Hammers must be a number ≥ 0.');
     if (!isNum(p.mythicGear) || p.mythicGear < 0) errors.push('Spare mythic gear must be a number ≥ 0.');
@@ -225,16 +233,15 @@
     return { sets, pieces };
   }
 
-  // Part of a march's damage (lethality) or of its body (health) that one troop type makes up: same for every account.
-  function expeditionShare(data, troop, stat) {
-    const f = data.expeditionFormula;
-    const part = t => stat === 'leth' ? Math.sqrt(f.march[t]) * f.baseAttack[t] : f.march[t];
-    return part(troop) / TROOPS.reduce((sum, t) => sum + part(t), 0);
+  // How much one troop's lethality or health counts in the marches the account ticked: same shares for every account.
+  function expeditionShare(data, p, troop, stat) {
+    const m = data.expeditionFormula.modes;
+    return (p.countPvp ? m.pvp[stat][troop] : 0) + (p.countBear ? m.bear[stat][troop] : 0);
   }
   // Arena-point value of adding d expedition points when the set's own pieces already give `own` points.
-  function expeditionGain(data, troop, stat, own, d) {
+  function expeditionGain(data, p, troop, stat, own, d) {
     const f = data.expeditionFormula;
-    return f.weight * expeditionShare(data, troop, stat) * Math.log(1 + d / (100 + f.baseBonus + own));
+    return f.weight * expeditionShare(data, p, troop, stat) * Math.log(1 + d / (100 + f.baseBonus + own));
   }
   // Moves one piece from (L, M) to (L2, M2) in the running set stats S (conquest and expedition).
   // rar2: rarity after the move, when it changes (ascension).
@@ -249,14 +256,14 @@
   function stepGain(data, p, pc, S, L, M, L2, M2, scale, rar2) {
     const ms = pc.set;
     let g = 0;
-    if (ms.s.arena) {
+    if (ms.s.arena && p.countArena) {
       const a = pieceConquest(data, ms.s.troop, pc.slot, pc.rarity, L, M);
       const b = pieceConquest(data, ms.s.troop, pc.slot, rar2 || pc.rarity, L2, M2);
       for (const k of STATS) { const d = b[k] - a[k]; if (d) g += ms.w[k] * Math.log((S[k] + d) / S[k]); }
     }
     if (ms.s.kind === 'main') {
       const d = pieceExpedition(data, pc.slot, rar2 || pc.rarity, L2, M2) - pieceExpedition(data, pc.slot, pc.rarity, L, M);
-      g += scale * expeditionGain(data, ms.s.troop, expStat(pc.slot), S.exp[expStat(pc.slot)], d);
+      g += scale * expeditionGain(data, p, ms.s.troop, expStat(pc.slot), S.exp[expStat(pc.slot)], d);
     }
     return g;
   }
@@ -404,7 +411,7 @@
     for (const x of list) {
       x.missing.hammers = Math.max(0, x.need.hammers - Math.max(0, x.hammersAvail - usedHammers));
       x.missing.gear = Math.max(0, x.need.gear - (hm.gearLeft - usedGear));
-      x.ready = !x.missing.xp && !x.missing.hammers && !x.missing.gear && !x.hammersFirst && p.spendHammers !== false;
+      x.ready = !x.missing.xp && !x.missing.hammers && !x.missing.gear && !x.hammersFirst && x.v > 0 && p.spendHammers !== false;
       if (x.ready) { usedHammers += x.need.hammers; usedGear += x.need.gear; }
     }
     return list;
@@ -417,13 +424,13 @@
     if (errors.length) return { ok: false, errors };
     let model;
     try { model = buildModel(data, p, log); } catch (e) { return { ok: false, errors: [e.message] }; }
-    const scale = data.expeditionFormula.priority[p.priority] || 1;
+    log(`counting: ${[p.countArena && 'arena', p.countPvp && 'PvP', p.countBear && 'bear'].filter(Boolean).join(', ')}`);
     let xp, hm, low, high;
     try {
-      xp = planXP(data, p, model, scale, log);
-      hm = planHammers(data, p, model, xp, scale, log);
-      low = planXP(data, p, model, scale * 0.5, log);
-      high = planXP(data, p, model, scale * 1.5, log);
+      xp = planXP(data, p, model, 1, log);
+      hm = planHammers(data, p, model, xp, 1, log);
+      low = planXP(data, p, model, 0.5, log);
+      high = planXP(data, p, model, 1.5, log);
     } catch (e) { return { ok: false, errors: [e.message] }; }
 
     const pieces = model.pieces.map((pc, j) => ({
@@ -454,7 +461,7 @@
       expedition[t][k] += pieceExpedition(data, pc.slot, pc.rarity, xp.levels[j], hm.masts[j]) - pieceExpedition(data, pc.slot, pc.rarity, pc.cur, pc.M);
     });
 
-    const ascension = ascensionAdvice(data, p, model, xp, hm, scale);
+    const ascension = ascensionAdvice(data, p, model, xp, hm, 1);
     log(`ascension: ${ascension.length} main pieces at or near +${data.red.ascension.level}, ${ascension.filter(x => x.ready).length} worth ascending now`);
     log(`done in ${Date.now() - t0} ms`);
     return {
@@ -515,7 +522,7 @@
     q.history = rest;
     if (q.mythicGear == null) q.mythicGear = 0; // applied before red gear existed
     if (q.spendHammers == null) q.spendHammers = true; // applied before these options existed
-    if (!q.priority) q.priority = 'balanced';
+    setCounts(q);
     return q;
   }
 

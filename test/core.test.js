@@ -225,13 +225,21 @@ test('red gear takes only spare XP, never XP freed from other pieces', () => {
 });
 
 test('expedition formula: shares, falling gain, and old profiles keep their typed values', () => {
-  const sh = (t, k) => +C.expeditionShare(data, t, k).toFixed(2);
-  assert.deepStrictEqual(C.TROOPS.map(t => sh(t, 'leth')), [0.17, 0.32, 0.52]);
-  assert.deepStrictEqual(C.TROOPS.map(t => sh(t, 'hp')), [0.5, 0.2, 0.3]);
-  const g = own => C.expeditionGain(data, 'archer', 'leth', own, 10);
+  const only = m => ({ countPvp: m === 'pvp', countBear: m === 'bear' });
+  for (const m of ['pvp', 'bear']) for (const k of ['leth', 'hp']) {
+    const sum = C.TROOPS.reduce((n, t) => n + C.expeditionShare(data, only(m), t, k), 0);
+    assert.strictEqual(+sum.toFixed(6), m === 'bear' && k === 'hp' ? 0 : 1, `${m} ${k}`);
+  }
+  // The bear shares follow from its march and base attack.
+  const bear = data.expeditionFormula.modes.bear, part = t => Math.sqrt(bear.march[t]) * bear.baseAttack[t];
+  const total = C.TROOPS.reduce((n, t) => n + part(t), 0);
+  for (const t of C.TROOPS) assert.strictEqual(+(part(t) / total).toFixed(2), bear.leth[t]);
+  const both = { countPvp: true, countBear: true };
+  assert.strictEqual(+C.expeditionShare(data, both, 'archer', 'leth').toFixed(2), 1.17);
+  const g = own => C.expeditionGain(data, only('pvp'), 'archer', 'leth', own, 10);
   assert.ok(g(0) > g(200));
   // Two steps are worth the same as one step of the same total size.
-  assert.ok(Math.abs(g(0) + g(10) - C.expeditionGain(data, 'archer', 'leth', 0, 20)) < 1e-12);
+  assert.ok(Math.abs(g(0) + g(10) - C.expeditionGain(data, only('pvp'), 'archer', 'leth', 0, 20)) < 1e-12);
   const p = sample();
   const before = C.optimise(data, p);
   p.rates = { archer: { leth: 9, hp: 9 } }; p.ratesNote = 'old';
@@ -291,6 +299,8 @@ test('ascension advice may take hammers from steps worth less', () => {
     p.sets[1].pieces[s] = { rarity: 'mythic', level: 100, mastery: 10, lock: true, min: null, max: null };
   }
   p.sets[1].pieces.boots.mastery = 8;
+  // Infantry health is worth more than archer lethality: keep those pieces far from ascending.
+  p.sets[1].pieces.gloves.level = 60; p.sets[1].pieces.chest.level = 60;
   p.sets[0].totals = { atk: 9000, def: 9000, hp: 60000 };
   const r = C.optimise(data, p);
   assert.strictEqual(r.hammersLeft, 20);
@@ -336,12 +346,23 @@ test('spend hammers off: same XP plan, no hammers spent', () => {
   assert.strictEqual(C.applyPlan(data, p, off, 'now').hammers, 500);
 });
 
-test('priority: more expedition weight favours main sets; old profiles stay balanced', () => {
+test('what counts: arena, PvP and bear; old profiles start with arena and PvP', () => {
   const p = sample();
-  delete p.priority; p.leadsRallies = true;
+  for (const k of ['countArena', 'countPvp', 'countBear']) delete p[k];
+  p.priority = 'expedition'; p.leadsRallies = true;
   C.migrateStore({ profiles: [p] });
-  assert.strictEqual(p.priority, 'balanced'); assert.strictEqual(p.leadsRallies, true, 'old value kept');
-  const main = pr => { p.priority = pr; return C.optimise(data, p).pieces.filter(x => x.setIndex === 0).reduce((t, x) => t + x.to, 0); };
-  const [a, b, e] = [main('arena'), main('balanced'), main('expedition')];
-  assert.ok(a < b && b < e, `${a} ${b} ${e}`);
+  assert.deepStrictEqual([p.countArena, p.countPvp, p.countBear], [true, true, false]);
+  assert.strictEqual(p.priority, 'expedition', 'old value kept'); assert.strictEqual(p.leadsRallies, true, 'old value kept');
+  const plan = (a, v, b) => { Object.assign(p, { countArena: a, countPvp: v, countBear: b }); return C.optimise(data, p); };
+  // XP in the main set.
+  const main = r => r.pieces.filter(x => x.setIndex === 0).reduce((t, x) => t + C.xpHeld(data, x.to, x.rarity), 0);
+  assert.ok(main(plan(true, false, false)) < main(plan(true, true, false)));
+  assert.ok(main(plan(true, true, false)) < main(plan(true, true, true)));
+  // Without the arena, secondary sets have nothing to gain.
+  const noArena = plan(false, true, true);
+  assert.ok(noArena.pieces.filter(x => p.sets[x.setIndex].kind !== 'main').every(x => x.to === 0));
+  // Bear only: health is worth nothing, so gloves and chest get no XP.
+  assert.ok(plan(false, false, true).pieces.filter(x => ['gloves', 'chest'].includes(x.slot)).every(x => x.to === 0));
+  const none = plan(false, false, false);
+  assert.strictEqual(none.ok, false); assert.match(none.errors.join(), /Tick at least one/);
 });

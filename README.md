@@ -5,7 +5,7 @@ Static page that plans Kingshot hero gear enhancement per account: which pieces 
 ## Use
 
 1. Open the page (GitHub Pages) and create a profile for each game account.
-2. Enter spare XP, hammers (turn off **Spend hammers** to plan XP only and keep them), the priority (arena, balanced or expedition), and the gear sets: troop type, main or secondary, the wearer's conquest stats, and each piece's rarity, level and mastery.
+2. Enter spare XP, hammers (turn off **Spend hammers** to plan XP only and keep them), what counts (arena, PvP, bear), and the gear sets: troop type, main or secondary, the wearer's conquest stats, and each piece's rarity, level and mastery.
 3. Press **Optimise**.
    Red pieces use their own levels (+1 to +100); for ascension and mastery above 10, also enter your spare mythic gear (any type, not in a set).
 4. Follow the order in the plan: reforges, then XP, then hammers. Press **Apply** to save the new levels, leftover XP and hammers, so the next run only needs what changed. **Undo** restores the state before the last Apply.

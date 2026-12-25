@@ -134,3 +134,11 @@
 - Plan tables: XP is only informative, so it is short (11.1k; exact value in the tooltip), small and grey, in a narrower column.
 - On phones the desktop column widths no longer apply, so each piece fits one line with large text too.
 - New levels and mastery in the plan are green when they go up and red when they go down (the colours were on the XP before v2026-12-23.7).
+
+## 2026-12-25 — v2026-12-25.1
+
+- "Priority" replaced by three boxes under "What counts": Arena, PvP and Bear. Each one counts or not, and the ticked ones are worth the same, so no multipliers are picked by hand. It applies to XP, hammers and ascension advice. Old profiles start with Arena and PvP; their old priority stays stored, unused.
+- PvP shares measured by simulating battles instead of taken from the starting march: lethality 8 / 44 / 48 (was 17 / 32 / 52) and health 73 / 6 / 21 (was 50 / 20 / 30) for infantry / cavalry / archers. The old shares ignored that infantry falls first. The lethality shares agree with three PvP reports.
+- Bear shares from the community formula on a rally leader's march: lethality 3 / 28 / 69, health nothing.
+- The plan says when Arena is off, because secondary sets then get no XP. With no box ticked, it asks for one.
+- A piece whose stat counts nothing is never advised to ascend now.

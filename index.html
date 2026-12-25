@@ -117,7 +117,7 @@ pre.log { font-size: 0.75rem; white-space: pre-wrap; overflow-wrap: anywhere; co
 <script src="core.js"></script>
 <script>
 'use strict';
-const VERSION = '2026-12-23.9';
+const VERSION = '2026-12-25.1';
 const STORE_KEY = 'ksgear.v1';
 const C = window.KSGearCore;
 const TROOP_ICON = { infantry: '🛡️', cavalry: '🐎', archer: '🏹' };
@@ -202,7 +202,6 @@ function accountCard(p) {
   const picker = store.profiles.length
     ? `<label class="f wide">Profile ${sel('', store.profiles.map(x => [x.id, esc(profName(x))]), store.activeId, 'data-act="pick"')}</label>`
     : '<p class="muted">No profiles yet. Create one per game account.</p>';
-  const priority = p ? `<label class="f" title="How much marches you lead (PvP) count against the arena">Priority ${sel('', [['balanced', 'Balanced'], ['arena', 'Arena'], ['expedition', 'Expedition']], p.priority, 'data-k="priority"')}</label>` : '';
   const others = p ? store.profiles.filter(x => x.id !== p.id) : [];
   const manage = `
     ${p ? `<div class="fields">
@@ -218,8 +217,15 @@ function accountCard(p) {
       <button data-act="importbtn">Import</button><input type="file" id="importfile" accept="application/json" hidden>
     </div>`;
   return card('account', '🏰 Account', `
-  <div class="fields">${picker}${p ? numField('xp', 'Spare XP') + numField('hammers', 'Hammers') + numField('mythicGear', 'Spare mythics') + priority : ''}</div>
-  ${p ? `<div class="opts">
+  <div class="fields">${picker}${p ? numField('xp', 'Spare XP') + numField('hammers', 'Hammers') + numField('mythicGear', 'Spare mythics') : ''}</div>
+  ${p ? `<h3>What counts</h3>
+  <div class="opts">
+    ${option('countArena', p.countArena, 'Arena', 'Stats of all your heroes')}
+    ${option('countPvp', p.countPvp, 'PvP', 'Marches your main sets lead')}
+    ${option('countBear', p.countBear, 'Bear', 'The bear rally you start')}
+  </div>
+  <h3>Options</h3>
+  <div class="opts">
     ${option('spendHammers', p.spendHammers !== false, 'Spend hammers', 'Off: plan XP only and keep them')}
     ${hasRed(p) ? option('redXP', p.redXP, 'Spend XP on red gear', "It can't be taken back") : ''}
   </div>` : ''}
@@ -394,6 +400,7 @@ function resultCard(p) {
   const ref = r.pieces.filter(x => x.reforge);
   let h = `<p>Left after the plan: <b>${fmt(r.xpLeft)} XP</b> and <b>${plural(r.hammersLeft, 'hammer', 'hammers')}</b>.</p>`;
   if (ref.length) h += `<p><b>Reforge first:</b> ${ref.map(x => pieceName(sets, x)).join(', ')}. Then level every piece to its new level.</p>`;
+  if (!p.countArena && sets.some(s => s.kind !== 'main')) h += '<p><b>Arena is off:</b> secondary sets only count there, so their XP goes to the main sets. Tick Lock on a piece to keep it.</p>';
   const lost = r.pieces.filter(x => x.losesAscension);
   if (lost.length) h += `<p><b>Ready to ascend now, but not after this plan:</b> ${lost.map(x => pieceName(sets, x)).join(', ')}. To ascend soon, tick Lock on the piece and optimise again.</p>`;
   if (r.pieces.every(x => x.to === x.from && x.mTo === x.mFrom)) h += `<p class="muted">Nothing to change.</p>`;
@@ -415,19 +422,20 @@ function resultCard(p) {
     asum.push('Red gear: stats checked in-game on two pieces (+1 M10 and +20 M11); XP, Mithril and mythic gear costs come from community tables, not checked in-game.');
   }
   if (hasHeroImbuement(sets)) asum.push(IMBUE_NOTE);
-  asum.push(`Priority: ${{ arena: 'Arena, so expedition counts half as much', balanced: 'Balanced, so expedition and arena are worth the same', expedition: 'Expedition, so it counts twice as much' }[p.priority]}. Set it in Account; it is a preference, not a measurement.`);
-  asum.push('The formula gives cavalry somewhat less, and infantry somewhat more, than battle reports show. The bear trap is not weighed apart: to protect a piece for it, use Lock and limits.');
+  asum.push(`Counted: ${[p.countArena && 'Arena', p.countPvp && 'PvP', p.countBear && 'Bear'].filter(Boolean).join(', ')}. Each one is worth the same: +1% for the whole arena team, PvP march or bear rally.`);
+  if (p.countPvp) asum.push('PvP: measured by simulating equal 50/20/30 armies without heroes. Hero skills and other troop ratios change it.');
+  if (p.countBear) asum.push("Bear: only for the rally you start, because joiners fight with the leader's stats.");
   if (p.totalsNote) asum.push(p.totalsNote);
   if (p.history.length) asum.push('Hero totals after an Apply are calculated, not read from the game: correct them when other upgrades change your heroes.');
   h += fold('details', 'How the plan decides', `
     <p class="muted">Main sets also count for the marches they lead; secondary sets only for the arena.</p>
     <ul>
-      <li>Helm and boots give lethality, which counts by each troop's part of the damage: archers most, then cavalry, then infantry.</li>
-      <li>Gloves and chest give health, which counts by each troop's part of a standard 50/20/30 march: infantry most.</li>
+      <li>Helm and boots give lethality. In PvP archers and cavalry count most and infantry little; in the bear, archers count most.</li>
+      <li>Gloves and chest give health. In PvP infantry counts most, because it falls first; in the bear, health counts nothing.</li>
       <li>The more bonus a set already gives, the less each new point is worth.</li>
       ${asum.map(x => `<li>${esc(x)}</li>`).join('')}
     </ul>
-    <h3>Sensitivity</h3><p class="muted">Targets if expedition were worth half, or half as much again.</p>
+    <h3>Sensitivity</h3><p class="muted">Targets if PvP and Bear were worth half, or half as much again.</p>
     ${sens.length ? `<table><tr><th>Piece</th><th>Plan</th><th>Range</th></tr>${sens.map(x => `<tr><td>${pieceName(sets, x)}</td><td>+${x.to}</td><td>+${x.range[0]} to +${x.range[1]}</td></tr>`).join('')}</table>` : '<p class="muted">No piece moves.</p>'}
     <h3>Run log</h3><pre class="log">${esc(logLines.join('\n'))}</pre>`, false);
   h += `<div class="btns"><button class="primary" data-act="apply">Apply</button>

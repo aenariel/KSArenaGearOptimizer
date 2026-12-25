@@ -1,6 +1,6 @@
 {
   "dataVersion": 1,
-  "updated": "2026-12-22",
+  "updated": "2026-12-25",
   "xpTable": {
     "note": "XP to go from +L to +L+1. Segments: L from..to inclusive, cost = a + b*(L - from).",
     "segments": [
@@ -240,18 +240,26 @@
     "date": "2026-12"
   },
   "expeditionFormula": {
-    "note": "Gain of a main set's expedition stat, in arena points (1 = +1% on one hero stat) = weight x share x 100 x ln(growth of the troop's total bonus), total bonus = 100 + baseBonus + what the set's own pieces give. Share: lethality = sqrt(march share) x base attack, normalised; health = march share. Same constants for every account.",
+    "note": "Gain of a main set's expedition stat, in arena points (1 = +1% on one hero stat) = weight x (sum of the troop's share in each ticked mode) x 100 x ln(growth of the troop's total bonus), total bonus = 100 + baseBonus + what the set's own pieces give. Same constants for every account.",
     "weight": 5,
-    "weightSource": "Five arena heroes; expedition and arena are taken as worth the same (a choice, not a measurement)",
-    "priority": { "arena": 0.5, "balanced": 1, "expedition": 2 },
-    "prioritySource": "Account option that multiplies weight: a preference, not a measurement",
-    "march": { "infantry": 50, "cavalry": 20, "archer": 30 },
-    "marchSource": "Standard rally ratio in community guides",
-    "baseAttack": { "infantry": 1, "cavalry": 3, "archer": 4 },
-    "baseAttackSource": "Community (kingshotguides.com: 243 / 730 / 974 at T6)",
+    "weightSource": "Five arena heroes: +1% on the whole arena team, on a whole PvP march or on a whole bear rally is worth the same. Each account ticks which ones count (a convention, not a measurement)",
+    "modes": {
+      "pvp": {
+        "leth": { "infantry": 0.08, "cavalry": 0.44, "archer": 0.48 },
+        "hp": { "infantry": 0.73, "cavalry": 0.06, "archer": 0.21 },
+        "source": "Simulated: equal 50/20/30 armies, +10% on one stat at a time, 40,000 battles each, with the community battle formulas (Frakinator). The simulation matches the app's survivors within 1%. No heroes. Lethality and health are worth about the same in total",
+        "check": "Three PvP reports: infantry 3-12% of kills, cavalry 41-45%, archers 45-53%"
+      },
+      "bear": {
+        "leth": { "infantry": 0.03, "cavalry": 0.28, "archer": 0.69 },
+        "hp": { "infantry": 0, "cavalry": 0, "archer": 0 },
+        "march": { "infantry": 3.5, "cavalry": 35.8, "archer": 100 },
+        "baseAttack": { "infantry": 1, "cavalry": 3, "archer": 4.4 },
+        "source": "Community bear formula: damage = sqrt(troops) x base attack (archers +10% against the bear), on a rally leader's march. The bear doesn't attack, so health is worth nothing"
+      }
+    },
     "baseBonus": 300,
     "baseBonusSource": "Bonus Overview, one account (Dec 2026): lethality and health 284-314% before heroes. 200-450% moves targets by at most about 5 levels",
-    "check": "Three PvP reports: archers 45-53% of kills (formula 50-52%), cavalry 41-45% (32-38%), infantry 3-12% (12-18%)",
     "date": "2026-12"
   },
   "heroProgression": {
